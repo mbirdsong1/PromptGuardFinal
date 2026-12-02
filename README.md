@@ -13,6 +13,10 @@ No detector is perfect. This is defense in depth that reduces risk and creates a
 - Red team page comparing an unprotected demo bot with the gateway
 - SQLite storage (create, read, update), VirusTotal URL checks, Slack alerts, AI classification
 
+## Test Features
+- Check_ai tests API for both openai and StudioLM
+- Smoke_test tests working rejection rules, block thresholds, URL detection and general program functionality.
+
 ## Install and run
 1. Install Python 3.10+.
 2. `python -m venv venv`, then activate it (`venv\Scripts\activate` on Windows, `source venv/bin/activate` on Mac/Linux).
