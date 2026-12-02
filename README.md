@@ -2,7 +2,7 @@ AI Gateway: Prompt Injection Firewall
 
 A Flask web app that screens prompts before they reach a company's AI tools. Each prompt is scored by three layers
 (local rules, an AI classifier, and a URL reputation check) and a policy engine allows, flags, or blocks it.
-Security teams get a dashboard, an audit log, Slack alerts, and a built-in red team page that shows an unprotected bot
+Security teams get a dashboard, an audit log, Slack alerts, and a built in red team page that shows an unprotected bot
 leaking a fake secret versus the same attacks stopped by the gateway.
 
 No detector is perfect. This is defense in depth that reduces risk and creates an audit trail, not a guarantee.
