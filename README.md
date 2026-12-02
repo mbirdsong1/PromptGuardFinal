@@ -1,4 +1,5 @@
-# AI Gateway: Prompt Injection Firewall
+Project
+AI Gateway: Prompt Injection Firewall
 
 A Flask web app that screens prompts before they reach a company's AI tools. Each prompt is scored by three layers
 (local rules, an AI classifier, and a URL reputation check) and a policy engine allows, flags, or blocks it.
