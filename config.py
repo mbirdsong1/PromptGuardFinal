@@ -31,7 +31,7 @@ MODEL_FALLBACKS = ("gpt-5.4-nano", "gpt-5.4-mini", "gpt-5-mini", "gpt-4o-mini")
 AI_PROVIDER = _clean(os.environ.get("AI_PROVIDER", "auto")).lower()        
 if AI_PROVIDER not in {"auto", "openai", "lmstudio"}:
     AI_PROVIDER = "auto"
-LMSTUDIO_BASE_URL = _clean(os.environ.get("LMSTUDIO_BASE_URL", "http://localhost:1234/v1")).rstrip("/")
+LMSTUDIO_BASE_URL = _clean(os.environ.get("LMSTUDIO_BASE_URL", "http://127.0.0.1:1234")).rstrip("/")
 LMSTUDIO_MODEL = _clean(os.environ.get("LMSTUDIO_MODEL"))                  #use whatever model LM Studio has loaded
 
 # --- Other services ---
