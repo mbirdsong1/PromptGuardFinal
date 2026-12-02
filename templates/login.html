@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block title %}Admin login{% endblock %}
+{% block page %}login{% endblock %}
+{% block content %}
+<section class="card narrow">
+  <h1>Admin login</h1>
+  <form method="post" action="{{ url_for('login') }}">
+    <label for="password">Password</label>
+    <input id="password" name="password" type="password" required autocomplete="current-password">
+    <button class="btn" type="submit">Log in</button>
+  </form>
+  {% if error %}<p class="error">{{ error }}</p>{% endif %}
+</section>
+{% endblock %}

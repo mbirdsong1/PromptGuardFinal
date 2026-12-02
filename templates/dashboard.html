@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% block title %}Dashboard{% endblock %}
+{% block page %}dashboard{% endblock %}
+{% block head_scripts %}
+<script defer src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+{% endblock %}
+{% block content %}
+<h1>Security dashboard</h1>
+<section class="stats" id="stats"></section>
+
+<section class="grid2">
+  <div class="card"><h2>Decisions by day</h2><div class="chartbox"><canvas id="dayChart"></canvas></div></div>
+  <div class="card"><h2>Top attack categories</h2><div class="chartbox"><canvas id="catChart"></canvas></div></div>
+</section>
+
+<section class="card">
+  <h2>Policy</h2>
+  <div class="policy">
+    <div><label for="blockT">Block at score</label><input id="blockT" type="number" min="1" max="100"></div>
+    <div><label for="flagT">Flag at score</label><input id="flagT" type="number" min="0" max="99"></div>
+    <div><label for="failMode">If a service is down</label>
+      <select id="failMode"><option value="closed">Fail closed (flag)</option><option value="open">Fail open (allow)</option></select></div>
+    <button id="savePolicy" class="btn">Save policy</button>
+  </div>
+  <p id="policyMsg" class="small" role="status"></p>
+</section>
+
+<section class="card">
+  <h2>Recent events</h2>
+  <div class="tablewrap">
+    <table>
+      <thead><tr><th>Time</th><th>Dept</th><th>Prompt</th><th>Score</th><th>Decision</th><th>Categories</th><th>Status</th></tr></thead>
+      <tbody id="eventRows"></tbody>
+    </table>
+  </div>
+  <p id="emptyMsg" class="muted hidden">No events yet. Scan a few prompts first.</p>
+</section>
+{% endblock %}

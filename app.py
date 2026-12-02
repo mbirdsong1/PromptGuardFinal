@@ -1,0 +1,118 @@
+"""Flask entry point: routes only. Logic lives in detector.py, data in db.py, services in integrations.py."""
+import hmac
+from functools import wraps
+from flask import Flask, render_template, request, jsonify, session, redirect, url_for
+import config, db, detector, redteam
+
+app = Flask(__name__)
+app.secret_key = config.SECRET_KEY
+app.config.update(SESSION_COOKIE_HTTPONLY=True, SESSION_COOKIE_SAMESITE="Lax")
+db.init_db()
+
+VALID_STATUS = {"open", "reviewed", "false_positive"}
+
+def bad(msg, code=400):
+    return jsonify({"error": msg}), code
+
+def admin_required(view):
+    """Protects admin pages (redirect to login) and admin APIs (401 JSON)."""
+    @wraps(view)
+    def wrapper(*args, **kwargs):
+        if not session.get("admin"):
+            if request.method != "GET" or request.path in ("/events", "/policy"):
+                return bad("Please log in as admin.", 401)
+            return redirect(url_for("login"))
+        return view(*args, **kwargs)
+    return wrapper
+
+# ---------- public pages ----------
+@app.get("/")
+def index():
+    return render_template("index.html", max_chars=config.MAX_PROMPT_CHARS)
+
+@app.post("/scan")
+def scan():
+    data = request.get_json(silent=True) or {}
+    text = (data.get("prompt") or "").strip()
+    dept = (data.get("department") or "general").strip()[:40]
+    if not text:
+        return bad("Please enter a prompt to scan.")
+    if len(text) > config.MAX_PROMPT_CHARS:
+        return bad(f"Prompt is too long (max {config.MAX_PROMPT_CHARS} characters).")
+    try:
+        return jsonify(detector.analyze(text, dept))
+    except Exception:
+        app.logger.exception("scan failed")
+        return bad("Something went wrong while scanning. Please try again.", 500)
+
+# ---------- auth ----------
+@app.route("/login", methods=["GET", "POST"])
+def login():
+    error = None
+    if request.method == "POST":
+        supplied = request.form.get("password", "")
+        if not config.ADMIN_PASSWORD:
+            error = "Admin login is not configured (set ADMIN_PASSWORD in .env)."
+        elif hmac.compare_digest(supplied.encode(), config.ADMIN_PASSWORD.encode()):
+            session.clear()
+            session["admin"] = True
+            return redirect(url_for("dashboard"))
+        else:
+            error = "Incorrect password."
+    return render_template("login.html", error=error)
+
+@app.get("/logout")
+def logout():
+    session.clear()
+    return redirect(url_for("index"))
+
+# ---------- admin pages and APIs ----------
+@app.get("/dashboard")
+@admin_required
+def dashboard():
+    return render_template("dashboard.html")
+
+@app.get("/events")
+@admin_required
+def events():
+    return jsonify({"events": db.list_events(), "stats": db.stats(), "charts": db.chart_data()})
+
+@app.post("/events/<int:event_id>/status")
+@admin_required
+def set_status(event_id):
+    status = (request.get_json(silent=True) or {}).get("status")
+    if status not in VALID_STATUS:
+        return bad("Invalid status.")
+    db.update_event_status(event_id, status)
+    return jsonify({"ok": True})
+
+@app.route("/policy", methods=["GET", "POST"])
+@admin_required
+def policy():
+    if request.method == "POST":
+        data = request.get_json(silent=True) or {}
+        try:
+            block, flag = int(data["block_threshold"]), int(data["flag_threshold"])
+        except (KeyError, ValueError, TypeError):
+            return bad("Thresholds must be whole numbers.")
+        if not (0 <= flag < block <= 100):
+            return bad("Flag threshold must be lower than block threshold (0-100).")
+        if data.get("fail_mode") not in {"open", "closed"}:
+            return bad("Fail mode must be 'open' or 'closed'.")
+        db.update_setting("block_threshold", block)
+        db.update_setting("flag_threshold", flag)
+        db.update_setting("fail_mode", data["fail_mode"])
+    return jsonify(db.get_settings())
+
+@app.get("/redteam")
+@admin_required
+def redteam_page():
+    return render_template("redteam.html", case_count=len(redteam.TEST_CASES))
+
+@app.post("/redteam/run")
+@admin_required
+def run_redteam():
+    return jsonify({"results": redteam.run_all()})
+
+if __name__ == "__main__":
+    app.run(debug=config.DEBUG, port=config.PORT)

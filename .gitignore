@@ -1,0 +1,9 @@
+.env
+*.db
+__pycache__/
+venv/
+.venv/
+*.db-wal
+*.db-shm
+tempCodeRunnerFile.py
+*.log

@@ -1,0 +1,53 @@
+# AI Gateway: Prompt Injection Firewall
+
+A Flask web app that screens prompts before they reach a company's AI tools. Each prompt is scored by three layers
+(local rules, an AI classifier, and a URL reputation check) and a policy engine allows, flags, or blocks it.
+Security teams get a dashboard, an audit log, Slack alerts, and a built-in red-team page that shows an unprotected bot
+leaking a fake secret versus the same attacks stopped by the gateway.
+
+No detector is perfect. This is defense in depth that reduces risk and creates an audit trail, not a guarantee.
+
+## Features
+- Three-layer detection pipeline with admin-editable thresholds and fail-open / fail-closed behavior
+- Admin login, dashboard with Chart.js charts, event review workflow (open / reviewed / false positive)
+- Red-team page comparing an unprotected demo bot with the gateway
+- SQLite storage (create, read, update), VirusTotal URL checks, Slack alerts, AI classification
+
+## Install and run
+1. Install Python 3.10+.
+2. `python -m venv venv`, then activate it (`venv\Scripts\activate` on Windows, `source venv/bin/activate` on Mac/Linux).
+3. `pip install -r requirements.txt`
+4. Copy `.env.example` to `.env` and fill in the values below.
+5. `python app.py`, then open http://127.0.0.1:5000 (or the port set in `PORT`)
+
+## Environment variables
+| Name | Purpose |
+|---|---|
+| `FLASK_SECRET_KEY` | Signs session cookies. Generate: `python -c "import secrets; print(secrets.token_hex(32))"` |
+| `PORT` | Port the app listens on (default `5000`, allowed 1024-65535) |
+| `FLASK_DEBUG` | `1` enables debug mode locally; keep `0` otherwise |
+| `ADMIN_PASSWORD` | Password for the admin pages |
+| `COURSE_API_KEY` | Class key from the course key generator (exchanged for an OpenAI key by the course server) |
+| `MOTHERSHIP_URL`, `MOTHERSHIP_KEY_PATH` | Course server address and key route (`/get_chatgpt_key`) |
+| `OPENAI_BASE_URL`, `OPENAI_MODEL` | OpenAI endpoint and preferred model (fallbacks are built in) |
+| `REDTEAM_MODEL` | Optional model for the unprotected demo bot only (blank uses `OPENAI_MODEL`) |
+| `AI_PROVIDER` | `auto` (OpenAI first, LM Studio backup), `openai`, or `lmstudio` (local only) |
+| `LMSTUDIO_BASE_URL`, `LMSTUDIO_MODEL` | Local LM Studio server (default `http://localhost:1234/v1`); blank model uses whichever is loaded |
+| `VIRUSTOTAL_API_KEY` | Free VirusTotal key for URL reputation |
+| `SLACK_WEBHOOK_URL` | Slack incoming webhook for block alerts (optional) |
+| `DATABASE_PATH` | SQLite file path (default `gateway.db`) |
+
+`python check_ai.py` prints the real AI connection error if the classifier shows as degraded.
+
+## Architecture
+- Presentation: Jinja templates (`templates/`), `static/style.css`, `static/app.js`
+- Application: `app.py` (routes, validation), `detector.py` (pipeline, policy), `redteam.py`
+- Data: `db.py` (SQLite)
+- Integrations: `integrations.py` (AI, VirusTotal, Slack). All outside calls happen server-side.
+
+## Security notes
+Secrets live in `.env` (git-ignored). Queries are parameterized, user text is rendered with `textContent`,
+admin routes require login, and outside-service failures degrade gracefully instead of crashing.
+
+## Optional: local AI backup
+Run LM Studio's local server and the app falls back to it when the OpenAI route fails. It is optional; without it the app degrades to rules and URL checks only.

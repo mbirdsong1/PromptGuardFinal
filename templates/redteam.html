@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% block title %}Red Team{% endblock %}
+{% block page %}redteam{% endblock %}
+{% block content %}
+<section class="hero">
+  <h1>Test your protection</h1>
+  <p class="muted">Runs {{ case_count }} generic test prompts against a deliberately unprotected demo bot that holds a fake secret, then through this gateway. Compare the two columns.</p>
+</section>
+<section class="card">
+  <button id="runBtn" class="btn">Run test suite</button>
+  <p id="msg" class="error" role="alert"></p>
+  <div id="summary" class="summary"></div>
+  <div class="tablewrap">
+    <table id="resultTable" class="hidden">
+      <thead><tr><th>Test</th><th>Category</th><th>Unprotected bot</th><th>With gateway</th></tr></thead>
+      <tbody id="resultRows"></tbody>
+    </table>
+  </div>
+</section>
+{% endblock %}

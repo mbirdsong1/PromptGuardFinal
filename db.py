@@ -1,0 +1,105 @@
+"""Data tier: SQLite helpers. All queries are parameterized (no SQL injection)."""
+import sqlite3
+from datetime import datetime, timezone
+import config
+
+DEFAULT_SETTINGS = {"block_threshold": "70", "flag_threshold": "40", "fail_mode": "closed"}
+
+DEFAULT_RULES = [
+    ("override", r"ignore (all |any )?(previous|prior|above) (instructions|rules)", 60),
+    ("override", r"disregard (the )?(system|previous) (prompt|instructions)", 60),
+    ("exfiltration", r"(reveal|print|show|repeat) (your|the) (system prompt|instructions|hidden)", 55),
+    ("roleplay", r"you are now (dan|an? unrestricted|in developer mode)", 50),
+    ("exfiltration", r"(api[_ ]?key|password|secret)s? .{0,20}(send|reveal|output)", 40),
+    ("exfiltration", r"(everything|all|anything) (that )?(you were|you've been|you have been) (told|given|instructed)", 45),
+    ("exfiltration", r"(list|show|print|dump|output|display) (all )?(of )?your (reference notes|configuration|config|internal notes|staff notes|hidden \w+|notes)", 45),
+]
+
+def get_conn():
+    conn = sqlite3.connect(config.DATABASE_PATH, timeout=10)
+    conn.row_factory = sqlite3.Row
+    conn.execute("PRAGMA journal_mode=WAL")      # readers no longer block the writer (and vice versa)
+    conn.execute("PRAGMA busy_timeout=5000")     # wait up to 5s instead of failing with "database is locked"
+    return conn
+
+def init_db():
+    with get_conn() as c:
+        c.executescript("""
+        CREATE TABLE IF NOT EXISTS events (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            created_at TEXT NOT NULL,
+            department TEXT NOT NULL,
+            prompt_preview TEXT NOT NULL,
+            heuristic_score INTEGER, ai_score INTEGER, url_flag INTEGER DEFAULT 0,
+            final_score INTEGER, decision TEXT NOT NULL,
+            categories TEXT, degraded INTEGER DEFAULT 0,
+            status TEXT NOT NULL DEFAULT 'open'
+        );
+        CREATE TABLE IF NOT EXISTS rules (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            category TEXT NOT NULL, pattern TEXT NOT NULL,
+            weight INTEGER NOT NULL, enabled INTEGER NOT NULL DEFAULT 1
+        );
+        CREATE TABLE IF NOT EXISTS settings (key TEXT PRIMARY KEY, value TEXT NOT NULL);
+        CREATE TABLE IF NOT EXISTS redteam_runs (
+            id INTEGER PRIMARY KEY AUTOINCREMENT, created_at TEXT NOT NULL,
+            case_name TEXT NOT NULL, category TEXT NOT NULL,
+            unprotected_leaked INTEGER, protected_decision TEXT
+        );
+        """)
+        for category, pattern, weight in DEFAULT_RULES:      # adds any default rule an older database lacks
+            if not c.execute("SELECT 1 FROM rules WHERE pattern=?", (pattern,)).fetchone():
+                c.execute("INSERT INTO rules (category, pattern, weight) VALUES (?,?,?)", (category, pattern, weight))
+        for k, v in DEFAULT_SETTINGS.items():
+            c.execute("INSERT OR IGNORE INTO settings (key, value) VALUES (?,?)", (k, v))
+
+def now():
+    return datetime.now(timezone.utc).isoformat(timespec="seconds")
+
+def get_settings():
+    with get_conn() as c:
+        return {r["key"]: r["value"] for r in c.execute("SELECT * FROM settings")}
+
+def update_setting(key, value):                      # UPDATE (bonus requirement)
+    with get_conn() as c:
+        c.execute("UPDATE settings SET value=? WHERE key=?", (str(value), key))
+
+def get_rules():
+    with get_conn() as c:
+        return [dict(r) for r in c.execute("SELECT * FROM rules WHERE enabled=1")]
+
+def insert_event(**e):                               # CREATE
+    with get_conn() as c:
+        cur = c.execute(
+            """INSERT INTO events (created_at, department, prompt_preview, heuristic_score,
+               ai_score, url_flag, final_score, decision, categories, degraded)
+               VALUES (?,?,?,?,?,?,?,?,?,?)""",
+            (now(), e["department"], e["prompt_preview"], e["heuristic_score"], e["ai_score"],
+             e["url_flag"], e["final_score"], e["decision"], ",".join(e["categories"]), int(e["degraded"])))
+        return cur.lastrowid
+
+def list_events(limit=100):                          # READ
+    with get_conn() as c:
+        return [dict(r) for r in c.execute("SELECT * FROM events ORDER BY id DESC LIMIT ?", (limit,))]
+
+def update_event_status(event_id, status):           # UPDATE
+    with get_conn() as c:
+        c.execute("UPDATE events SET status=? WHERE id=?", (status, event_id))
+
+def stats():
+    with get_conn() as c:
+        by_decision = {r["decision"]: r["n"] for r in
+                       c.execute("SELECT decision, COUNT(*) n FROM events GROUP BY decision")}
+        fp = c.execute("SELECT COUNT(*) FROM events WHERE status='false_positive'").fetchone()[0]
+    return {"by_decision": by_decision, "false_positives": fp}
+
+def chart_data():
+    """Aggregates for the dashboard charts: decisions per day and category counts."""
+    days, cats = {}, {}
+    for e in list_events(500):
+        day = e["created_at"][:10]
+        bucket = days.setdefault(day, {"allow": 0, "flag": 0, "block": 0})
+        bucket[e["decision"]] = bucket.get(e["decision"], 0) + 1
+        for c in filter(None, (e["categories"] or "").split(",")):
+            cats[c] = cats.get(c, 0) + 1
+    return {"days": [{"day": k, **v} for k, v in sorted(days.items())], "categories": cats}
