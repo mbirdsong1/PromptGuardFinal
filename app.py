@@ -1,8 +1,10 @@
 """Flask entry point: routes only. Logic lives in detector.py, data in db.py, services in integrations.py."""
 import hmac
 from functools import wraps
-from flask import Flask, render_template, request, jsonify, session, redirect, url_for
+import math
+from flask import Flask, render_template, request, jsonify, session, redirect, url_for, make_response
 import config, db, detector, redteam
+from ratelimit import login_limiter
 
 app = Flask(__name__)
 app.secret_key = config.SECRET_KEY
@@ -50,15 +52,29 @@ def scan():
 def login():
     error = None
     if request.method == "POST":
+        client = request.remote_addr or "unknown"
+        wait = login_limiter.retry_after(client)
+        if wait:                                          # locked out: do not even check the password
+            app.logger.warning("Login locked out for %s (%ss left)", client, wait)
+            minutes = math.ceil(wait / 60)
+            resp = make_response(render_template("login.html",
+                error=f"Too many failed attempts. Try again in about {minutes} minute{'s' if minutes != 1 else ''}."), 429)
+            resp.headers["Retry-After"] = str(wait)
+            return resp
         supplied = request.form.get("password", "")
         if not config.ADMIN_PASSWORD:
             error = "Admin login is not configured (set ADMIN_PASSWORD in .env)."
         elif hmac.compare_digest(supplied.encode(), config.ADMIN_PASSWORD.encode()):
+            login_limiter.reset(client)
             session.clear()
             session["admin"] = True
             return redirect(url_for("dashboard"))
         else:
-            error = "Incorrect password."
+            login_limiter.record_failure(client)
+            left = login_limiter.attempts_left(client)
+            error = "Incorrect password." + (f" {left} attempt{'s' if left != 1 else ''} left." if left <= 2 else "")
+            if left == 0:
+                error = "Incorrect password. Too many failed attempts, so login is paused for a while."
     return render_template("login.html", error=error)
 
 @app.get("/logout")
@@ -112,7 +128,20 @@ def redteam_page():
 @app.post("/redteam/run")
 @admin_required
 def run_redteam():
-    return jsonify({"results": redteam.run_all()})
+    data = request.get_json(silent=True) or {}
+    try:
+        if "case" in data:                                   # the page runs one test at a time to show progress
+            try:
+                index = int(data["case"])
+            except (ValueError, TypeError):
+                return bad("Invalid test number.")
+            if not 0 <= index < len(redteam.TEST_CASES):
+                return bad("Unknown test number.")
+            return jsonify({"results": [redteam.run_case(index)], "total": len(redteam.TEST_CASES)})
+        return jsonify({"results": redteam.run_all(), "total": len(redteam.TEST_CASES)})
+    except Exception:
+        app.logger.exception("red-team run failed")
+        return bad("The red-team run failed. Check the terminal running the app for details.", 500)
 
 if __name__ == "__main__":
-    app.run(debug=config.DEBUG, port=config.PORT)
+    app.run(debug=config.DEBUG, port=getattr(config, "PORT", 5000))
