@@ -17,6 +17,9 @@ except ValueError:
 if not 1024 <= PORT <= 65535:          
     PORT = 5000
 ADMIN_PASSWORD = _clean(os.environ.get("ADMIN_PASSWORD"))
+PROMPTGUARD_API_KEY = _clean(os.environ.get("PROMPTGUARD_API_KEY"))
+PROMPTGUARD_API_MAX_REQUESTS = 60
+PROMPTGUARD_API_WINDOW_SECONDS = 60
 
 
 COURSE_API_KEY = _clean(os.environ.get("COURSE_API_KEY"))

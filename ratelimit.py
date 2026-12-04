@@ -52,4 +52,31 @@ class LoginLimiter:
         with self._lock:
             self._fails.pop(key, None)
 
+
+class RequestLimiter:
+    def __init__(self, max_requests, window_seconds):
+        self.max_requests, self.window = max_requests, window_seconds
+        self._requests = {}
+        self._lock = threading.Lock()
+
+    def consume(self, key, now=None):
+        """Record a request; return seconds to wait, or 0 when allowed."""
+        now = time.time() if now is None else now
+        with self._lock:
+            recent = [t for t in self._requests.get(key, []) if now - t < self.window]
+            if len(recent) >= self.max_requests:
+                self._requests[key] = recent
+                return max(1, math.ceil(recent[0] + self.window - now))
+            recent.append(now)
+            self._requests[key] = recent
+            if len(self._requests) > 5000:
+                for request_key in list(self._requests):
+                    active = [t for t in self._requests[request_key] if now - t < self.window]
+                    if active:
+                        self._requests[request_key] = active
+                    else:
+                        self._requests.pop(request_key, None)
+            return 0
+
+
 login_limiter = LoginLimiter(MAX_ATTEMPTS, WINDOW_SECONDS)

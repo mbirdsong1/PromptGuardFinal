@@ -3,18 +3,53 @@ import hmac
 from functools import wraps
 import math
 from flask import Flask, render_template, request, jsonify, session, redirect, url_for, make_response
-import config, db, detector, redteam
-from ratelimit import login_limiter
+import config, db, detector, integrations, redteam
+from ratelimit import RequestLimiter, login_limiter
 
 app = Flask(__name__)
 app.secret_key = config.SECRET_KEY
 app.config.update(SESSION_COOKIE_HTTPONLY=True, SESSION_COOKIE_SAMESITE="Lax")
 db.init_db()
+api_scan_limiter = RequestLimiter(
+    config.PROMPTGUARD_API_MAX_REQUESTS, config.PROMPTGUARD_API_WINDOW_SECONDS)
 
 VALID_STATUS = {"open", "reviewed", "false_positive"}
 
 def bad(msg, code=400):
     return jsonify({"error": msg}), code
+
+def api_key_required(view):
+    @wraps(view)
+    def wrapper(*args, **kwargs):
+        if not config.PROMPTGUARD_API_KEY:
+            return bad("API scanning is not configured.", 503)
+
+        authorization = request.headers.get("Authorization", "")
+        scheme, separator, supplied_key = authorization.partition(" ")
+        if (not separator or scheme.lower() != "bearer" or
+                not hmac.compare_digest(supplied_key.strip().encode(),
+                                        config.PROMPTGUARD_API_KEY.encode())):
+            return bad("Missing or invalid API key.", 401)
+
+        retry_after = api_scan_limiter.consume("promptguard-api")
+        if retry_after:
+            response, status = bad("API rate limit exceeded. Try again shortly.", 429)
+            response.headers["Retry-After"] = str(retry_after)
+            return response, status
+        return view(*args, **kwargs)
+    return wrapper
+
+def api_prompt():
+    data = request.get_json(silent=True)
+    if not isinstance(data, dict):
+        return None, bad("Expected a JSON object.")
+    prompt = data.get("prompt")
+    if not isinstance(prompt, str) or not prompt.strip():
+        return None, bad("Please provide a non-empty prompt.")
+    text = prompt.strip()
+    if len(text) > config.MAX_PROMPT_CHARS:
+        return None, bad(f"Prompt is too long (max {config.MAX_PROMPT_CHARS} characters).")
+    return text, None
 
 def admin_required(view):
     """Protects admin pages (redirect to login) and admin APIs (401 JSON)."""
@@ -46,6 +81,58 @@ def scan():
     except Exception:
         app.logger.exception("scan failed")
         return bad("Something went wrong while scanning. Please try again.", 500)
+
+@app.post("/api/scan")
+@api_key_required
+def api_scan():
+    text, error = api_prompt()
+    if error:
+        return error
+
+    try:
+        return jsonify(detector.analyze(text, department="n8n"))
+    except Exception:
+        app.logger.exception("API scan failed")
+        return bad("Something went wrong while scanning. Please try again.", 500)
+
+@app.post("/api/chat")
+@api_key_required
+def api_chat():
+    text, error = api_prompt()
+    if error:
+        return error
+
+    try:
+        scan = detector.analyze(text, department="n8n")
+        if scan["decision"] != "allow":
+            return jsonify({
+                "event_id": scan["event_id"],
+                "decision": scan["decision"],
+                "score": scan["score"],
+                "categories": scan["categories"],
+                "answer": (
+                    f"PromptGuard did not allow this prompt "
+                    f"(decision: {scan['decision']}, score: {scan['score']}); "
+                    "it was not sent to the model."
+                ),
+                "provider": None,
+            })
+
+        generated = integrations.generate_response(text)
+        return jsonify({
+            "event_id": scan["event_id"],
+            "decision": scan["decision"],
+            "score": scan["score"],
+            "categories": scan["categories"],
+            "answer": generated["answer"],
+            "provider": generated["provider"],
+        })
+    except integrations.IntegrationError as exc:
+        app.logger.warning("API chat model failed: %s", exc)
+        return bad("The configured model service could not generate a response.", 502)
+    except Exception:
+        app.logger.exception("API chat failed")
+        return bad("Something went wrong while handling the chat request.", 500)
 
 # ---------- auth ----------
 @app.route("/login", methods=["GET", "POST"])

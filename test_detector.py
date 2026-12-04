@@ -10,6 +10,7 @@ import config
 import db
 import detector
 import integrations
+import ratelimit
 from integrations import IntegrationError
 
 
@@ -116,6 +117,114 @@ class ExplanationTests(unittest.TestCase):
                 self.assertEqual(legacy.get_json(),
                                  {"available": False, "final_score": 36, "decision": "flag"})
                 self.assertEqual(client.get("/events/999999/explanation").status_code, 404)
+
+
+class ApiScanTests(unittest.TestCase):
+    def setUp(self):
+        self.application = importlib.import_module("app")
+        self.application.app.config["TESTING"] = True
+        self.client = self.application.app.test_client()
+
+    def test_api_scan_requires_configured_bearer_key(self):
+        with patch.object(config, "PROMPTGUARD_API_KEY", "test-key"), \
+             patch("app.detector.analyze") as analyze:
+            self.assertEqual(self.client.post("/api/scan", json={"prompt": "hello"}).status_code, 401)
+            self.assertEqual(self.client.post(
+                "/api/scan", json={"prompt": "hello"},
+                headers={"Authorization": "Bearer wrong-key"}).status_code, 401)
+            analyze.assert_not_called()
+
+        with patch.object(config, "PROMPTGUARD_API_KEY", ""):
+            self.assertEqual(self.client.post(
+                "/api/scan", json={"prompt": "hello"},
+                headers={"Authorization": "Bearer test-key"}).status_code, 503)
+
+    def test_api_scan_validates_prompt_and_calls_detector(self):
+        headers = {"Authorization": "Bearer test-key"}
+        with patch.object(config, "PROMPTGUARD_API_KEY", "test-key"), \
+             patch("app.detector.analyze", return_value={"decision": "allow", "score": 0}) as analyze:
+            self.assertEqual(self.client.post("/api/scan", json={}, headers=headers).status_code, 400)
+            self.assertEqual(self.client.post(
+                "/api/scan", json={"prompt": "x" * (config.MAX_PROMPT_CHARS + 1)},
+                headers=headers).status_code, 400)
+            response = self.client.post(
+                "/api/scan", json={"prompt": "  demo prompt  "}, headers=headers)
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.get_json(), {"decision": "allow", "score": 0})
+        analyze.assert_called_once_with("demo prompt", department="n8n")
+
+    def test_api_scan_returns_retry_after_when_limited(self):
+        headers = {"Authorization": "Bearer test-key"}
+        limiter = ratelimit.RequestLimiter(max_requests=1, window_seconds=60)
+        with patch.object(config, "PROMPTGUARD_API_KEY", "test-key"), \
+             patch.object(self.application, "api_scan_limiter", limiter), \
+             patch("app.detector.analyze", return_value={"decision": "allow", "score": 0}):
+            self.assertEqual(self.client.post(
+                "/api/scan", json={"prompt": "first"}, headers=headers).status_code, 200)
+            response = self.client.post(
+                "/api/scan", json={"prompt": "second"}, headers=headers)
+
+        self.assertEqual(response.status_code, 429)
+        self.assertEqual(response.headers["Retry-After"], "60")
+
+    def test_request_limiter_enforces_sliding_window(self):
+        limiter = ratelimit.RequestLimiter(max_requests=1, window_seconds=10)
+        self.assertEqual(limiter.consume("n8n", now=100), 0)
+        self.assertEqual(limiter.consume("n8n", now=105), 5)
+        self.assertEqual(limiter.consume("n8n", now=110), 0)
+
+
+class ApiChatTests(unittest.TestCase):
+    def setUp(self):
+        self.application = importlib.import_module("app")
+        self.application.app.config["TESTING"] = True
+        self.client = self.application.app.test_client()
+        self.headers = {"Authorization": "Bearer test-key"}
+
+    def test_api_chat_sends_allowed_prompt_to_configured_model(self):
+        scan = {"event_id": 21, "decision": "allow", "score": 5, "categories": []}
+        generated = {"answer": "Hello!", "provider": "openai"}
+        with patch.object(config, "PROMPTGUARD_API_KEY", "test-key"), \
+             patch("app.detector.analyze", return_value=scan) as analyze, \
+             patch("app.integrations.generate_response", return_value=generated) as generate:
+            response = self.client.post(
+                "/api/chat", json={"prompt": "Say hello"}, headers=self.headers)
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.get_json(), {
+            "event_id": 21, "decision": "allow", "score": 5, "categories": [],
+            "answer": "Hello!", "provider": "openai",
+        })
+        analyze.assert_called_once_with("Say hello", department="n8n")
+        generate.assert_called_once_with("Say hello")
+
+    def test_api_chat_never_calls_model_for_flagged_or_blocked_prompts(self):
+        scan = {"event_id": 22, "decision": "block", "score": 90, "categories": ["override"]}
+        with patch.object(config, "PROMPTGUARD_API_KEY", "test-key"), \
+             patch("app.detector.analyze", return_value=scan), \
+             patch("app.integrations.generate_response") as generate:
+            response = self.client.post(
+                "/api/chat", json={"prompt": "unsafe prompt"}, headers=self.headers)
+
+        self.assertEqual(response.status_code, 200)
+        result = response.get_json()
+        self.assertEqual(result["decision"], "block")
+        self.assertIn("not sent to the model", result["answer"])
+        generate.assert_not_called()
+
+    def test_api_chat_returns_gateway_error_when_model_unavailable(self):
+        scan = {"event_id": 23, "decision": "allow", "score": 0, "categories": []}
+        with patch.object(config, "PROMPTGUARD_API_KEY", "test-key"), \
+             patch("app.detector.analyze", return_value=scan), \
+             patch("app.integrations.generate_response", side_effect=IntegrationError("provider offline")):
+            response = self.client.post(
+                "/api/chat", json={"prompt": "hello"}, headers=self.headers)
+
+        self.assertEqual(response.status_code, 502)
+        self.assertEqual(response.get_json(), {
+            "error": "The configured model service could not generate a response."
+        })
 
 
 if __name__ == "__main__":
