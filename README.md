@@ -9,7 +9,7 @@ No detector is perfect. This is defense in depth that reduces risk and creates a
 
 ## Features
 - Three layer detection pipeline with admin-editable thresholds and fail open / fail closed behavior
-- Admin login, dashboard with Chart.js charts, event review workflow (open / reviewed / false positive), and per-event verdict explanations
+- Admin login, dashboard with Chart.js charts, event review workflow (open / reviewed / false positive), and per event verdict explanations
 - Red team page comparing an unprotected demo bot with the gateway
 - SQLite storage (create, read, update), VirusTotal URL checks, Slack alerts, AI classification
 
@@ -51,13 +51,13 @@ No detector is perfect. This is defense in depth that reduces risk and creates a
 - Integrations: `integrations.py` (AI, VirusTotal, Slack). All outside calls happen server-side.
 
 The admin dashboard's **Explain** action puts the final score first, highlights matched prompt excerpts,
-and shows each excerpt's local-rule weight alongside AI and malicious-URL score contributions. Only short
+and shows each excerpt's local rule weight alongside AI and malicious-URL score contributions. Only short
 matched excerpts are saved with new events; older events do not have a detailed breakdown.
 The scan result also re-renders the submitted prompt with flagged text highlighted; hovering or focusing a
 highlight shows the matching local rule, AI classifier, or URL finding.
 
 ## Connecting n8n
-PromptGuard provides two authenticated, server-to-server endpoints. Both accept a JSON body containing a
+PromptGuard provides two authenticated, server to server endpoints. Both accept a JSON body containing a
 non-empty `prompt` string, require `Authorization: Bearer <PROMPTGUARD_API_KEY>`, and share a limit of
 60 requests per minute in this app process.
 
@@ -68,7 +68,7 @@ non-empty `prompt` string, require `Authorization: Bearer <PROMPTGUARD_API_KEY>`
 
 ### Recommended setup: PromptGuard handles the model call
 This project is configured so n8n calls PromptGuard's `/api/chat`; n8n does **not** call OpenAI directly.
-PromptGuard uses its server-side model configuration, including the Mothership key exchange when configured.
+PromptGuard uses its server side model configuration, including the Mothership key exchange when configured.
 The `COURSE_API_KEY` and any model credentials stay in PromptGuard's `.env`; n8n only needs the separate
 `PROMPTGUARD_API_KEY`.
 
@@ -81,7 +81,7 @@ The `COURSE_API_KEY` and any model credentials stay in PromptGuard's `.env`; n8n
 4. Add an n8n Header Auth credential with header name `Authorization` and value
    `Bearer <PROMPTGUARD_API_KEY>`. Do not put this key in browser code or a shared workflow export.
 5. Send JSON with a `prompt` field mapped to the trigger's input. The response includes `decision`, `score`,
-   `answer`, and `provider`; `answer` is the model reply for `allow` and a no-forward notice for `flag` or `block`.
+   `answer`, and `provider`; `answer` is the model reply for `allow` and a no forward notice for `flag` or `block`.
 
 For n8n running in Docker on the same Windows computer, use
 `http://host.docker.internal:<PORT>/api/chat` instead of `127.0.0.1`.
