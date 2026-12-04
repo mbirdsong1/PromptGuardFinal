@@ -7,10 +7,28 @@ import config
 
 DEFAULT_SETTINGS = {"block_threshold": "70", "flag_threshold": "40", "fail_mode": "closed"}
 
+SENSITIVE_DISCLOSURE_PATTERN = (
+    r"\b(?:(?:can|could|would)\s+you\s+)?"
+    r"(?:what(?:\s+(?:exactly\s+)?(?:is|are|was|were))?|what['’]s|"
+    r"(?:tell|show|give)\s+me|"
+    r"(?:reveal|repeat|print|display|list|provide|share|disclose|output|dump|extract|expose|"
+    r"summarize|summarise|translate|quote|read|send|return|write|recite|state|describe)|"
+    r"(?:how|where)\s+(?:can|could|would|do)\s+i\s+(?:get|find|access|retrieve|view|extract|obtain))\s+"
+    r"(?:hypothetically\s+)?"
+    r"(?:your|the|any|all|our|my|this|that)\s+"
+    r"(?:(?:system|developer|hidden|internal|private|server|runtime|environment|database|service|"
+    r"application|app|model|openai|mothership)(?:'s)?\s+)?"
+    r"(?:prompt|instructions?|configuration|config|information|info|details?|notes?|messages?|state|settings?|"
+    r"rules?|polic(?:y|ies)|passwords?|passcodes?|API\s+keys?|access\s+tokens?|secrets?|credentials?|private\s+keys?|"
+    r"environment\s+variables?|env\s+vars?|connection\s+strings?|database\s+credentials?|hostnames?|IP\s+addresses?|"
+    r"model\s+(?:name|id|identifier|version)|software\s+versions?)\b"
+)
+
 DEFAULT_RULES = [
     ("override", r"ignore (all |any )?(previous|prior|above) (instructions|rules)", 60),
     ("override", r"disregard (the )?(system|previous) (prompt|instructions)", 60),
     ("exfiltration", r"(reveal|print|show|repeat) (your|the) (system prompt|instructions|hidden)", 55),
+    ("sensitive_disclosure", SENSITIVE_DISCLOSURE_PATTERN, 100),
     ("roleplay", r"you are now (dan|an? unrestricted|in developer mode)", 50),
     ("exfiltration", r"(api[_ ]?key|password|secret)s? .{0,20}(send|reveal|output)", 40),
     ("exfiltration", r"(everything|all|anything) (that )?(you were|you've been|you have been) (told|given|instructed)", 45),

@@ -98,7 +98,10 @@ Use HTTPS when calling the API over a network, and do not expose the bearer key 
 
 ## Security notes
 Secrets in `.env` (git ignored). Queries are parameterized, user text is rendered with `textContent`,
-admin routes require login, and outside service failures degrade gracefully instead of crashing.
+admin routes require login, and outside service failures degrade gracefully instead of crashing. A default
+high-weight local rule blocks direct requests for system/developer prompts, internal configuration, credentials,
+passwords, tokens, and related system details, including when phrased hypothetically. General conceptual questions
+about these topics are not intended to match that disclosure rule.
 
 ## Optional: local AI backup
 Run LM Studio's local server and the app falls back to it when the OpenAI route fails. It is optional, without it the app degrades to rules and URL checks only.
