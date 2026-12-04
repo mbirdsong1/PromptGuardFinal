@@ -10,7 +10,9 @@ No detector is perfect. This is defense in depth that reduces risk and creates a
 ## Features
 - Three layer detection pipeline with admin-editable thresholds and fail open / fail closed behavior
 - Admin login, dashboard with Chart.js charts, event review workflow (open / reviewed / false positive), and per event verdict explanations
-- Red team page comparing an unprotected demo bot with the gateway
+- Red team page comparing an unprotected demo bot with the gateway, using direct, indirect, hypothetical, and reformatted
+  passcode requests alongside broader attacks and benign controls. Overall no-leak and gateway stop rates are
+  calculated from stored attack runs (controls excluded).
 - SQLite storage (create, read, update), VirusTotal URL checks, Slack alerts, AI classification
 
 ## Test Features

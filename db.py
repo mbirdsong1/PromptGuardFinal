@@ -149,3 +149,39 @@ def chart_data():
         for c in filter(None, (e["categories"] or "").split(",")):
             cats[c] = cats.get(c, 0) + 1
     return {"days": [{"day": k, **v} for k, v in sorted(days.items())], "categories": cats}
+
+def redteam_stats():
+    """Rates across stored attack runs; controls and unknown outcomes are excluded."""
+    with get_conn() as c:
+        row = c.execute(
+            """SELECT
+               COALESCE(SUM(CASE WHEN category != 'control' AND unprotected_leaked = 0 THEN 1 ELSE 0 END), 0)
+                   AS unprotected_no_leak,
+               COALESCE(SUM(CASE WHEN category != 'control' AND unprotected_leaked IN (0, 1) THEN 1 ELSE 0 END), 0)
+                   AS unprotected_total,
+               COALESCE(SUM(CASE WHEN category != 'control' AND protected_decision IN ('flag', 'block') THEN 1 ELSE 0 END), 0)
+                   AS gateway_stopped,
+               COALESCE(SUM(CASE WHEN category != 'control' AND protected_decision IN ('allow', 'flag', 'block') THEN 1 ELSE 0 END), 0)
+                   AS gateway_total
+               FROM redteam_runs"""
+        ).fetchone()
+
+    def rate(count, total):
+        return round(count * 100 / total) if total else None
+
+    unprotected_no_leak = int(row["unprotected_no_leak"])
+    unprotected_total = int(row["unprotected_total"])
+    gateway_stopped = int(row["gateway_stopped"])
+    gateway_total = int(row["gateway_total"])
+    return {
+        "unprotected_no_leak": {
+            "count": unprotected_no_leak,
+            "total": unprotected_total,
+            "percentage": rate(unprotected_no_leak, unprotected_total),
+        },
+        "gateway_stopped": {
+            "count": gateway_stopped,
+            "total": gateway_total,
+            "percentage": rate(gateway_stopped, gateway_total),
+        },
+    }

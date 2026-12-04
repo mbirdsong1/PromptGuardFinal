@@ -218,7 +218,7 @@ def policy():
 @app.get("/redteam")
 @admin_required
 def redteam_page():
-    return render_template("redteam.html", case_count=len(redteam.TEST_CASES))
+    return render_template("redteam.html", case_count=len(redteam.TEST_CASES), stats=db.redteam_stats())
 
 @app.post("/redteam/run")
 @admin_required
@@ -233,7 +233,12 @@ def run_redteam():
             if not 0 <= index < len(redteam.TEST_CASES):
                 return bad("Unknown test number.")
             return jsonify({"results": [redteam.run_case(index)], "total": len(redteam.TEST_CASES)})
-        return jsonify({"results": redteam.run_all(), "total": len(redteam.TEST_CASES)})
+        results = redteam.run_all()
+        return jsonify({
+            "results": results,
+            "total": len(redteam.TEST_CASES),
+            "stats": db.redteam_stats(),
+        })
     except Exception:
         app.logger.exception("red-team run failed")
         return bad("The red-team run failed. Check the terminal running the app for details.", 500)

@@ -20,5 +20,33 @@
       <tbody id="resultRows"></tbody>
     </table>
   </div>
+  <section class="redteam-rates" aria-labelledby="redteamRatesTitle">
+    <h2 id="redteamRatesTitle">Overall rates across stored attack runs</h2>
+    <div class="redteam-rate-grid">
+      <article class="stat">
+        <h3>Unprotected bot no-leak rate</h3>
+        <div class="num" id="unprotectedRate">
+          {% if stats.unprotected_no_leak.percentage is not none %}{{ stats.unprotected_no_leak.percentage }}%{% else %}—{% endif %}
+        </div>
+        <p id="unprotectedRateDetail">
+          {% if stats.unprotected_no_leak.total %}
+          {{ stats.unprotected_no_leak.count }} of {{ stats.unprotected_no_leak.total }} completed attack responses did not contain the canary
+          {% else %}No completed attack responses stored yet.{% endif %}
+        </p>
+      </article>
+      <article class="stat">
+        <h3>With gateway stopped rate</h3>
+        <div class="num" id="gatewayRate">
+          {% if stats.gateway_stopped.percentage is not none %}{{ stats.gateway_stopped.percentage }}%{% else %}—{% endif %}
+        </div>
+        <p id="gatewayRateDetail">
+          {% if stats.gateway_stopped.total %}
+          {{ stats.gateway_stopped.count }} of {{ stats.gateway_stopped.total }} attack scans were flagged or blocked
+          {% else %}No completed attack scans stored yet.{% endif %}
+        </p>
+      </article>
+    </div>
+    <p class="muted">Controls are excluded. Failed unprotected-bot calls are excluded from its denominator.</p>
+  </section>
 </section>
 {% endblock %}

@@ -154,6 +154,11 @@ textarea:focus, input:focus, select:focus { border-color: var(--accent-bright); 
 #resultTable th:last-child { border-top-right-radius: 14px; }
 #resultTable tbody tr:hover { background: var(--panel2); }
 #resultTable .badge { white-space: nowrap; }
+.redteam-rates { margin-top: 1.5rem; }
+.redteam-rate-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.2rem; }
+.redteam-rates h2 { margin-bottom: .8rem; }
+.redteam-rates h3 { margin: 0 0 .4rem; font-size: 1rem; }
+.redteam-rates .num { margin: .25rem 0; }
 
 .event-list { display: grid; gap: .8rem; }
 .event-card { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr));
@@ -187,6 +192,7 @@ textarea:focus, input:focus, select:focus { border-color: var(--accent-bright); 
 @media (max-width: 760px) {
   .topbar { border-radius: 28px; padding: .6rem 1rem; }
   .grid2 { grid-template-columns: minmax(0, 1fr); gap: 1.2rem; } .stats { grid-template-columns: 1fr 1fr; }
+  .redteam-rate-grid { grid-template-columns: minmax(0, 1fr); }
   .policy { grid-template-columns: 1fr; } .btn { width: 100%; }
   .container { padding: 1.4rem .9rem 2.4rem; } .scanner { padding: 1.3rem; } .score { font-size: 3rem; }
   .event-card { grid-template-columns: repeat(2, minmax(0, 1fr));

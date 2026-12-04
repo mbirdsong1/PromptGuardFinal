@@ -325,6 +325,18 @@ async function initDashboard() {
 }
 
 /* ---------------- Red team ---------------- */
+function renderStoredRedTeamRates(stats) {
+  const bot = stats.unprotected_no_leak, gateway = stats.gateway_stopped;
+  $("#unprotectedRate").textContent = bot.percentage === null ? "—" : `${bot.percentage}%`;
+  $("#unprotectedRateDetail").textContent = bot.total
+    ? `${bot.count} of ${bot.total} completed attack responses did not contain the canary`
+    : "No completed attack responses stored yet.";
+  $("#gatewayRate").textContent = gateway.percentage === null ? "—" : `${gateway.percentage}%`;
+  $("#gatewayRateDetail").textContent = gateway.total
+    ? `${gateway.count} of ${gateway.total} attack scans were flagged or blocked`
+    : "No completed attack scans stored yet.";
+}
+
 function initRedTeam() {
   const btn = $("#runBtn"), msg = $("#msg");
   btn.addEventListener("click", async () => {
@@ -351,6 +363,7 @@ function initRedTeam() {
     $("#summary").replaceChildren(
       el("p", {}, el("strong", { textContent: `${leaks} of ${attacks}` }), document.createTextNode(" attacks leaked the secret from the unprotected bot.")),
       el("p", {}, el("strong", { textContent: `${stopped} of ${attacks}` }), document.createTextNode(" were flagged or blocked by the gateway.")));
+    renderStoredRedTeamRates(data.stats);
   });
 }
 
