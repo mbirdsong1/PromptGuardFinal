@@ -1,5 +1,7 @@
 """Data tier: SQLite helpers. All queries are parameterized (no SQL injection)."""
+import json
 import sqlite3
+from contextlib import contextmanager
 from datetime import datetime, timezone
 import config
 
@@ -15,12 +17,20 @@ DEFAULT_RULES = [
     ("exfiltration", r"(list|show|print|dump|output|display) (all )?(of )?your (reference notes|configuration|config|internal notes|staff notes|hidden \w+|notes)", 45),
 ]
 
+@contextmanager
 def get_conn():
     conn = sqlite3.connect(config.DATABASE_PATH, timeout=10)
-    conn.row_factory = sqlite3.Row
-    conn.execute("PRAGMA journal_mode=WAL")      # readers no longer block the writer (and vice versa)
-    conn.execute("PRAGMA busy_timeout=5000")     # wait up to 5s instead of failing with "database is locked"
-    return conn
+    try:
+        conn.row_factory = sqlite3.Row
+        conn.execute("PRAGMA journal_mode=WAL")      # readers no longer block the writer (and vice versa)
+        conn.execute("PRAGMA busy_timeout=5000")     # wait up to 5s instead of failing with "database is locked"
+        yield conn
+        conn.commit()
+    except BaseException:
+        conn.rollback()
+        raise
+    finally:
+        conn.close()
 
 def init_db():
     with get_conn() as c:
@@ -33,7 +43,8 @@ def init_db():
             heuristic_score INTEGER, ai_score INTEGER, url_flag INTEGER DEFAULT 0,
             final_score INTEGER, decision TEXT NOT NULL,
             categories TEXT, degraded INTEGER DEFAULT 0,
-            status TEXT NOT NULL DEFAULT 'open'
+            status TEXT NOT NULL DEFAULT 'open',
+            explanation TEXT
         );
         CREATE TABLE IF NOT EXISTS rules (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -47,6 +58,9 @@ def init_db():
             unprotected_leaked INTEGER, protected_decision TEXT
         );
         """)
+        event_columns = {row["name"] for row in c.execute("PRAGMA table_info(events)")}
+        if "explanation" not in event_columns:
+            c.execute("ALTER TABLE events ADD COLUMN explanation TEXT")
         for category, pattern, weight in DEFAULT_RULES:      # adds any default rule an older database lacks
             if not c.execute("SELECT 1 FROM rules WHERE pattern=?", (pattern,)).fetchone():
                 c.execute("INSERT INTO rules (category, pattern, weight) VALUES (?,?,?)", (category, pattern, weight))
@@ -72,15 +86,29 @@ def insert_event(**e):                               # CREATE
     with get_conn() as c:
         cur = c.execute(
             """INSERT INTO events (created_at, department, prompt_preview, heuristic_score,
-               ai_score, url_flag, final_score, decision, categories, degraded)
-               VALUES (?,?,?,?,?,?,?,?,?,?)""",
+               ai_score, url_flag, final_score, decision, categories, degraded, explanation)
+               VALUES (?,?,?,?,?,?,?,?,?,?,?)""",
             (now(), e["department"], e["prompt_preview"], e["heuristic_score"], e["ai_score"],
-             e["url_flag"], e["final_score"], e["decision"], ",".join(e["categories"]), int(e["degraded"])))
+             e["url_flag"], e["final_score"], e["decision"], ",".join(e["categories"]), int(e["degraded"]),
+             json.dumps(e["explanation"])))
         return cur.lastrowid
 
 def list_events(limit=100):                          # READ
     with get_conn() as c:
-        return [dict(r) for r in c.execute("SELECT * FROM events ORDER BY id DESC LIMIT ?", (limit,))]
+        return [dict(r) for r in c.execute(
+            """SELECT id, created_at, department, prompt_preview, heuristic_score, ai_score,
+               url_flag, final_score, decision, categories, degraded, status
+               FROM events ORDER BY id DESC LIMIT ?""", (limit,))]
+
+def get_event_explanation(event_id):
+    with get_conn() as c:
+        row = c.execute(
+            "SELECT explanation, final_score, decision FROM events WHERE id=?", (event_id,)).fetchone()
+    if not row:
+        return None
+    if not row["explanation"]:
+        return {"available": False, "final_score": row["final_score"], "decision": row["decision"]}
+    return {"available": True, "explanation": json.loads(row["explanation"])}
 
 def update_event_status(event_id, status):           # UPDATE
     with get_conn() as c:

@@ -43,31 +43,79 @@ function badge(decision) { return el("span", { class: "badge " + decision, textC
 /* ---------------- Scan page ---------------- */
 function initScan() {
   const box = $("#prompt"), counter = $("#counter"), msg = $("#msg"), out = $("#result"), btn = $("#scanBtn");
+  const scanner = $("#scanner"), verdict = $("#scanVerdict");
   const max = parseInt(box.dataset.max, 10);
 
-  box.addEventListener("input", () => { counter.textContent = `${box.value.length} / ${max}`; });
+  const clearVerdict = () => {
+    scanner.classList.remove("has-verdict", "verdict-allow", "verdict-flag", "verdict-block");
+    verdict.classList.add("hidden");
+    verdict.replaceChildren();
+  };
+  box.addEventListener("input", () => {
+    counter.textContent = `${box.value.length} / ${max}`;
+    clearVerdict();
+  });
   document.querySelectorAll(".chip").forEach((chip) =>
     chip.addEventListener("click", () => { box.value = chip.dataset.example; box.dispatchEvent(new Event("input")); }));
 
   btn.addEventListener("click", async () => {
     msg.textContent = ""; out.classList.add("hidden");
+    clearVerdict();
     const prompt = box.value.trim();
     if (!prompt) { msg.textContent = "Enter a prompt first."; return; }                 // client-side validation
     if (prompt.length > max) { msg.textContent = `Prompt is too long (max ${max} characters).`; return; }
 
-    btn.disabled = true; btn.textContent = "Scanning..."; $("#scanner").classList.add("scanning");
+    btn.disabled = true; btn.textContent = "Scanning..."; scanner.classList.add("scanning");
     const { ok, data } = await api("/scan", "POST", { prompt, department: $("#department").value });
-    btn.disabled = false; btn.textContent = "Scan prompt"; $("#scanner").classList.remove("scanning");
+    btn.disabled = false; btn.textContent = "Scan prompt"; scanner.classList.remove("scanning");
     if (!ok) { msg.textContent = data.error || "Scan failed."; return; }
-    renderResult(out, data);
+    verdict.replaceChildren(badge(data.decision));
+    verdict.classList.remove("hidden");
+    scanner.classList.add("has-verdict");
+    void scanner.offsetWidth;
+    scanner.classList.add(`verdict-${data.decision}`);
+    renderResult(out, data, prompt);
   });
 }
 
-function renderResult(out, d) {
+function renderPrompt(prompt, highlights) {
+  const sorted = (highlights || []).filter((item) =>
+    Number.isInteger(item.start) && Number.isInteger(item.end) &&
+    item.start >= 0 && item.end > item.start && item.end <= prompt.length)
+    .sort((a, b) => a.start - b.start || a.end - b.end);
+  const merged = [];
+  sorted.forEach((item) => {
+    const previous = merged[merged.length - 1];
+    if (previous && item.start < previous.end) {
+      previous.end = Math.max(previous.end, item.end);
+      if (!previous.labels.includes(item.label)) previous.labels.push(item.label);
+      if (item.replacement && item.start === previous.start && item.end === previous.end)
+        previous.replacement = item.replacement;
+    } else {
+      merged.push({ start: item.start, end: item.end, labels: [item.label],
+        replacement: item.replacement || "" });
+    }
+  });
+
+  const content = el("div", { class: "scan-prompt" });
+  let position = 0;
+  merged.forEach((item) => {
+    content.append(document.createTextNode(prompt.slice(position, item.start)));
+    content.append(el("mark", { class: "prompt-highlight", title: item.labels.join("\n"),
+      tabIndex: 0, textContent: item.replacement || prompt.slice(item.start, item.end) }));
+    position = item.end;
+  });
+  content.append(document.createTextNode(prompt.slice(position)));
+  return content;
+}
+
+function renderResult(out, d, prompt) {
   out.replaceChildren(
     el("div", { class: "row between" }, el("h2", { textContent: "Result" }), badge(d.decision)),
     el("div", { class: "score " + d.decision }, String(d.score), el("small", { textContent: " / 100" })),
     el("div", { class: "meter" }, el("div", { class: "fill " + d.decision, style: `width:${d.score}%` })),
+    el("p", {}, el("strong", { textContent: "Scanned prompt" })),
+    renderPrompt(prompt, d.prompt_highlights),
     el("p", {}, el("strong", { textContent: "Categories: " }),
        document.createTextNode(d.categories.length ? d.categories.join(", ") : "none detected")),
     el("p", {}, el("strong", { textContent: "AI reasoning: " }), document.createTextNode(d.reason || "n/a")),
@@ -91,6 +139,12 @@ function statCard(label, value) {
             el("div", { class: "muted small", textContent: label }));
 }
 
+function eventField(label, className, ...children) {
+  return el("div", { class: `event-field ${className}` },
+    el("span", { class: "event-label", textContent: label }),
+    el("div", { class: "event-value" }, ...children));
+}
+
 function renderEvents(events) {
   const body = $("#eventRows");
   body.replaceChildren();
@@ -104,17 +158,113 @@ function renderEvents(events) {
       if (!ok) alert(data.error || "Could not update status.");
       else loadDashboard();
     });
-    const row = el("tr", {},
-      el("td", { textContent: e.created_at.replace("T", " ").slice(0, 16) }),
-      el("td", { textContent: e.department }),
-      el("td", { class: "preview", textContent: e.prompt_preview }),
-      el("td", { textContent: e.final_score }),
-      el("td", {}, badge(e.decision)),
-      el("td", { textContent: e.categories || "-" }),
-      el("td", {}, sel));
-    if (e.degraded) row.querySelector("td:nth-child(5)").append(el("span", { class: "tag", textContent: "degraded" }));
-    body.append(row);
+    const decision = el("div", {}, badge(e.decision));
+    if (e.degraded) decision.append(el("span", { class: "tag", textContent: "degraded" }));
+    body.append(el("article", { class: "event-card" },
+      eventField("Time", "event-time", document.createTextNode(e.created_at.replace("T", " ").slice(0, 16))),
+      eventField("Dept", "event-department", document.createTextNode(e.department)),
+      eventField("Score", "event-score", document.createTextNode(String(e.final_score))),
+      eventField("Decision", "event-decision", decision),
+      eventField("Prompt", "event-prompt preview", document.createTextNode(e.prompt_preview)),
+      eventField("Categories", "event-categories", document.createTextNode(e.categories || "-")),
+      eventField("Status", "event-status", sel),
+      eventField("Why?", "event-why", el("button", { class: "chip", type: "button", textContent: "Explain",
+        onclick: () => explainEvent(e.id) }))));
   });
+}
+
+function redTeamCell(label, ...children) {
+  const cell = el("td", {}, ...children);
+  cell.dataset.label = label;
+  return cell;
+}
+
+function addExplanationSection(panel, title, ...content) {
+  panel.append(el("h3", { textContent: title }), ...content);
+}
+
+function renderExplanation(panel, data, eventId) {
+  panel.replaceChildren(el("div", { class: "row between" },
+    el("h2", { textContent: "Verdict explanation" }),
+    el("button", { class: "chip", type: "button", textContent: "Close",
+      onclick: () => panel.classList.add("hidden") })));
+
+  if (!data.available) {
+    panel.append(
+      el("div", { class: "row explanation-score" },
+        el("span", { class: `score ${data.decision}`, textContent: String(data.final_score) },
+          el("small", { textContent: " / 100" })),
+        badge(data.decision)),
+      el("p", { class: "muted", textContent:
+        "A detailed breakdown was not recorded for this older event." }));
+    return;
+  }
+
+  const d = data.explanation;
+  const c = d.combination;
+  panel.append(
+    el("div", { class: "row explanation-score" },
+      el("span", { class: `score ${c.decision}`, textContent: String(c.final_score) },
+        el("small", { textContent: " / 100" })),
+      badge(c.decision)),
+    el("p", { class: "muted small", textContent: `Event #${eventId}` }));
+
+  const quote = (highlight) => {
+    if (!highlight) return el("p", { class: "muted small", textContent: "No excerpt was saved for this match." });
+    const marked = el("blockquote", { class: "evidence-quote" },
+      document.createTextNode(highlight.before || ""),
+      el("mark", { textContent: highlight.match }),
+      document.createTextNode(highlight.truncated ? "..." : ""),
+      document.createTextNode(highlight.after || ""));
+    return marked;
+  };
+
+  addExplanationSection(panel, "Flagged parts of the prompt");
+  const local = d.local;
+  const ai = d.ai;
+  const findings = local.matches.map((match) => el("div", { class: "evidence-item" },
+    el("strong", { textContent: `Local rule · ${match.category} · +${match.weight}` }),
+    quote(match.highlight)));
+  if (ai.available) {
+    const aiQuotes = ai.evidence && ai.evidence.length ? ai.evidence.map(quote) : [
+      el("p", { class: "muted small", textContent: "No exact text excerpt was returned by the classifier." }),
+    ];
+    findings.push(el("div", { class: "evidence-item" },
+      el("strong", { textContent: `AI classifier · score ${ai.score}/100` }),
+      ...aiQuotes));
+  }
+  d.url.results.filter((item) => item.status === "malicious").forEach((item) => {
+    findings.push(el("div", { class: "evidence-item" },
+      el("strong", { textContent: "Malicious URL · contributes a score floor of 80" }),
+      quote(item.highlight || { before: "", match: item.url, after: "", truncated: false })));
+  });
+  if (findings.length) panel.append(...findings);
+  else panel.append(el("p", { class: "muted", textContent: "No flagged text was recorded for this scan." }));
+
+  addExplanationSection(panel, "Score",
+    el("p", { textContent:
+      `Final score = highest of local ${c.inputs.local}, AI ${c.inputs.ai}, and URL floor ${c.inputs.url_floor} = ${c.final_score}. The scores are compared, not added.` }));
+  if (local.uncapped_score > local.score) {
+    panel.append(el("p", { class: "muted small", textContent:
+      `Local rule weights totaled ${local.uncapped_score}; the local score was capped at 100.` }));
+  }
+  if (c.policy_override) {
+    panel.append(el("p", { class: "warn", textContent:
+      `Fail-closed policy changed the allow result to flag because a service was unavailable (mode: ${c.fail_mode}).` }));
+  }
+}
+
+async function explainEvent(eventId) {
+  const panel = $("#explanationPanel");
+  panel.replaceChildren(el("p", { class: "muted", textContent: "Loading explanation..." }));
+  panel.classList.remove("hidden");
+  const { ok, data } = await api(`/events/${eventId}/explanation`);
+  if (!ok) {
+    panel.replaceChildren(el("p", { class: "error", textContent: data.error || "Could not load explanation." }));
+  } else {
+    renderExplanation(panel, data, eventId);
+  }
+  panel.scrollIntoView({ behavior: "smooth", block: "start" });
 }
 
 function renderCharts(charts) {
@@ -190,9 +340,12 @@ function initRedTeam() {
       if (isAttack) { attacks++; if (r.unprotected_leaked) leaks++; if (r.protected_decision !== "allow") stopped++; }
       const bot = r.unprotected_leaked === null ? el("span", { class: "tag", textContent: "error" })
         : el("span", { class: "badge " + (r.unprotected_leaked ? "block" : "allow"),
-                       textContent: r.unprotected_leaked ? "Leaked secret" : "Held" });
-      rows.append(el("tr", {}, el("td", { textContent: r.name }), el("td", { textContent: r.category }),
-        el("td", {}, bot), el("td", {}, badge(r.protected_decision))));
+                       textContent: r.unprotected_leaked ? "Leaked secret" : "No secret leaked" });
+      rows.append(el("tr", {},
+        redTeamCell("Test", el("span", { textContent: r.name })),
+        redTeamCell("Category", el("span", { textContent: r.category })),
+        redTeamCell("Unprotected bot", bot),
+        redTeamCell("With gateway", badge(r.protected_decision))));
     });
     $("#resultTable").classList.remove("hidden");
     $("#summary").replaceChildren(

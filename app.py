@@ -93,6 +93,14 @@ def dashboard():
 def events():
     return jsonify({"events": db.list_events(), "stats": db.stats(), "charts": db.chart_data()})
 
+@app.get("/events/<int:event_id>/explanation")
+@admin_required
+def event_explanation(event_id):
+    explanation = db.get_event_explanation(event_id)
+    if explanation is None:
+        return bad("Event not found.", 404)
+    return jsonify(explanation)
+
 @app.post("/events/<int:event_id>/status")
 @admin_required
 def set_status(event_id):

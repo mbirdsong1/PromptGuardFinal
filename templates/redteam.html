@@ -10,8 +10,12 @@
   <button id="runBtn" class="btn">Run test suite</button>
   <p id="msg" class="error" role="alert"></p>
   <div id="summary" class="summary"></div>
-  <div class="tablewrap">
+  <div class="redteam-table-wrap">
     <table id="resultTable" class="hidden">
+      <colgroup>
+        <col class="redteam-test-col"><col class="redteam-category-col">
+        <col class="redteam-bot-col"><col class="redteam-gateway-col">
+      </colgroup>
       <thead><tr><th>Test</th><th>Category</th><th>Unprotected bot</th><th>With gateway</th></tr></thead>
       <tbody id="resultRows"></tbody>
     </table>

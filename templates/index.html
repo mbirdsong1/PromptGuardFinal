@@ -7,7 +7,8 @@
   <p class="muted">Each prompt passes local rules, an AI classifier, and a link reputation check. Your policy then allows, flags, or blocks it.</p>
 </section>
 <section class="card scanner" id="scanner">
-  <div class="row">
+  <div id="scanVerdict" class="verdict-corner hidden" role="status" aria-live="polite"></div>
+  <div class="row department-row">
     <label for="department">Department</label>
     <select id="department">
       <option>general</option><option>support</option><option>engineering</option>

@@ -27,12 +27,9 @@
 
 <section class="card">
   <h2>Recent events</h2>
-  <div class="tablewrap">
-    <table>
-      <thead><tr><th>Time</th><th>Dept</th><th>Prompt</th><th>Score</th><th>Decision</th><th>Categories</th><th>Status</th></tr></thead>
-      <tbody id="eventRows"></tbody>
-    </table>
-  </div>
+  <div id="eventRows" class="event-list"></div>
   <p id="emptyMsg" class="muted hidden">No events yet. Scan a few prompts first.</p>
 </section>
+
+<section id="explanationPanel" class="card hidden" aria-live="polite"></section>
 {% endblock %}

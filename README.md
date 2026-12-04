@@ -9,7 +9,7 @@ No detector is perfect. This is defense in depth that reduces risk and creates a
 
 ## Features
 - Three layer detection pipeline with admin-editable thresholds and fail open / fail closed behavior
-- Admin login, dashboard with Chart.js charts, event review workflow (open / reviewed / false positive)
+- Admin login, dashboard with Chart.js charts, event review workflow (open / reviewed / false positive), and per-event verdict explanations
 - Red team page comparing an unprotected demo bot with the gateway
 - SQLite storage (create, read, update), VirusTotal URL checks, Slack alerts, AI classification
 
@@ -48,6 +48,12 @@ No detector is perfect. This is defense in depth that reduces risk and creates a
 - Application: `app.py` (routes, validation), `detector.py` (pipeline, policy), `redteam.py`
 - Data: `db.py` (SQLite)
 - Integrations: `integrations.py` (AI, VirusTotal, Slack). All outside calls happen server-side.
+
+The admin dashboard's **Explain** action puts the final score first, highlights matched prompt excerpts,
+and shows each excerpt's local-rule weight alongside AI and malicious-URL score contributions. Only short
+matched excerpts are saved with new events; older events do not have a detailed breakdown.
+The scan result also re-renders the submitted prompt with flagged text highlighted; hovering or focusing a
+highlight shows the matching local rule, AI classifier, or URL finding.
 
 ## Security notes
 Secrets in `.env` (git ignored). Queries are parameterized, user text is rendered with `textContent`,
