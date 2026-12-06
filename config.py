@@ -8,8 +8,11 @@ load_dotenv(os.path.join(BASE_DIR, ".env"))        # always the project's .env, 
 def _clean(value):
     return (value or "").strip().strip('"').strip("'")
 
+def _enabled(value):
+    return _clean(value).lower() in {"1", "true", "yes", "on"}
+
 SECRET_KEY = _clean(os.environ.get("FLASK_SECRET_KEY"))
-DEBUG = _clean(os.environ.get("FLASK_DEBUG"))
+DEBUG = _enabled(os.environ.get("FLASK_DEBUG"))
 try:
     PORT = int(_clean(os.environ.get("PORT")))
 except ValueError:

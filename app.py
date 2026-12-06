@@ -69,13 +69,14 @@ def index():
 
 @app.post("/scan")
 def scan():
-    data = request.get_json(silent=True) or {}
-    text = (data.get("prompt") or "").strip()
-    dept = (data.get("department") or "general").strip()[:40]
-    if not text:
-        return bad("Please enter a prompt to scan.")
-    if len(text) > config.MAX_PROMPT_CHARS:
-        return bad(f"Prompt is too long (max {config.MAX_PROMPT_CHARS} characters).")
+    text, error = api_prompt()
+    if error:
+        return error
+    data = request.get_json(silent=True)
+    dept = data.get("department", "general")
+    if not isinstance(dept, str):
+        return bad("Department must be text.")
+    dept = (dept or "general").strip()[:40]
     try:
         return jsonify(detector.analyze(text, dept))
     except Exception:

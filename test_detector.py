@@ -14,6 +14,16 @@ import ratelimit
 from integrations import IntegrationError
 
 
+class ConfigTests(unittest.TestCase):
+    def test_debug_flag_requires_an_explicit_true_value(self):
+        for value in ("", "0", "false", "off"):
+            with self.subTest(value=value):
+                self.assertFalse(config._enabled(value))
+        for value in ("1", "true", "yes", "on"):
+            with self.subTest(value=value):
+                self.assertTrue(config._enabled(value))
+
+
 class ExplanationTests(unittest.TestCase):
     def test_analysis_records_rule_ai_url_and_score_evidence(self):
         settings = {"block_threshold": "70", "flag_threshold": "40", "fail_mode": "closed"}
@@ -221,6 +231,15 @@ class ApiScanTests(unittest.TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response.get_json(), {"decision": "allow", "score": 0})
         analyze.assert_called_once_with("demo prompt", department="n8n")
+
+    def test_public_scan_rejects_malformed_input_types(self):
+        with patch("app.detector.analyze") as analyze:
+            for payload in ([], {"prompt": 123}, {"prompt": ["hello"]},
+                            {"prompt": "hello", "department": []}):
+                response = self.client.post("/scan", json=payload)
+                self.assertEqual(response.status_code, 400)
+                self.assertIn("error", response.get_json())
+            analyze.assert_not_called()
 
     def test_api_scan_returns_retry_after_when_limited(self):
         headers = {"Authorization": "Bearer test-key"}
