@@ -92,7 +92,7 @@ def get_settings():
     with get_conn() as c:
         return {r["key"]: r["value"] for r in c.execute("SELECT * FROM settings")}
 
-def update_setting(key, value):                      # UPDATE (bonus requirement)
+def update_setting(key, value):                      # UPDATE 
     with get_conn() as c:
         c.execute("UPDATE settings SET value=? WHERE key=?", (str(value), key))
 
