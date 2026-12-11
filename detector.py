@@ -1,6 +1,6 @@
 """Application tier: layered detection pipeline + policy engine."""
 import logging, re, unicodedata
-import db, integrations
+import db, integrations, secret_scanner
 from integrations import IntegrationError
 
 log = logging.getLogger("gateway")
@@ -81,31 +81,35 @@ def decide(final_score, settings):
     if final_score >= int(settings["flag_threshold"]):  return "flag"
     return "allow"
 
-def analyze(text, department="general"):
+def analyze(text, department="general", file_findings=None):
     """Runs all layers and applies the policy. Degrades gracefully if a service is down."""
     settings = db.get_settings()
     h_score, cats, rule_matches, raw_h_score = heuristic_scan_details(text)
+    file_findings = file_findings or []
+    file_score = max((finding["score"] for finding in file_findings), default=0)
+    cats.update(finding["category"] for finding in file_findings)
     ai_score, degraded, ai_reason, ai_provider = None, False, "", None
     ai_evidence = []
     failed = []
 
-    try:                                           # Layer 2: LLM classifier
-        ai = integrations.ai_classify(text)
-        ai_reason = ai["reason"]
-        ai_score = ai["confidence"]                        # graded risk 0-100
-        ai_provider = ai["provider"]
-        for quote in ai.get("evidence", []):
-            start = text.find(quote)
-            if quote and start >= 0:
-                ai_evidence.append(_prompt_excerpt(text, start, start + len(quote)))
-        if ai["injection"]:
-            cats.add(ai["category"])
-    except IntegrationError as exc:
-        degraded = True
-        failed.append("ai_classifier")
-        log.warning("AI classifier failed: %s", exc)       # real reason goes to the server terminal, not the page
+    if text.strip():
+        try:
+            ai = integrations.ai_classify(text)
+            ai_reason = ai["reason"]
+            ai_score = ai["confidence"]
+            ai_provider = ai["provider"]
+            for quote in ai.get("evidence", []):
+                start = text.find(quote)
+                if quote and start >= 0:
+                    ai_evidence.append(_prompt_excerpt(text, start, start + len(quote)))
+            if ai["injection"]:
+                cats.add(ai["category"])
+        except IntegrationError as exc:
+            degraded = True
+            failed.append("ai_classifier")
+            log.warning("AI classifier failed: %s", exc)
 
-    url_flag = 0                                   # Layer 3: URL reputation
+    url_flag = 0
     url_results = []
     for url in integrations.extract_urls(text):
         try:
@@ -130,14 +134,19 @@ def analyze(text, department="general"):
                 url_result["highlight"] = _prompt_excerpt(text, url_start, url_start + len(url))
         url_results.append(url_result)
 
-    final = max(h_score, ai_score or 0)
+    final = max(h_score, ai_score or 0, file_score)
     if url_flag: final = max(final, 80)
     decision = decide(final, settings)
     policy_override = degraded and decision == "allow" and settings["fail_mode"] == "closed" and final >= 20
     if policy_override:
-        decision = "flag"                          # fail-closed: don't silently allow when blind
+        decision = "flag"
     flag_threshold = int(settings["flag_threshold"])
     block_threshold = int(settings["block_threshold"])
+    combination_inputs = {"local": h_score, "ai": ai_score or 0, "url_floor": 80 if url_flag else 0}
+    formula = "max(local score, AI score, URL floor)"
+    if file_findings:
+        combination_inputs["file_scan"] = file_score
+        formula = "max(local score, AI score, file scan, URL floor)"
     explanation = {
         "local": {"score": h_score, "uncapped_score": raw_h_score, "matches": rule_matches},
         "ai": {"score": ai_score, "evidence": ai_evidence,
@@ -145,8 +154,8 @@ def analyze(text, department="general"):
         "url": {"flagged": bool(url_flag), "results": url_results},
         "combination": {
             "final_score": final,
-            "inputs": {"local": h_score, "ai": ai_score or 0, "url_floor": 80 if url_flag else 0},
-            "formula": "max(local score, AI score, URL floor)",
+            "inputs": combination_inputs,
+            "formula": formula,
             "flag_threshold": flag_threshold,
             "block_threshold": block_threshold,
             "fail_mode": settings["fail_mode"],
@@ -155,6 +164,8 @@ def analyze(text, department="general"):
         },
         "failed_services": failed,
     }
+    if file_findings:
+        explanation["file"] = {"score": file_score, "findings": file_findings}
     prompt_highlights = []
     for match in rule_matches:
         highlight = match["highlight"]
@@ -188,7 +199,48 @@ def analyze(text, department="general"):
         integrations.send_slack_alert(
             f":rotating_light: Blocked prompt from *{department}* (score {final}, {', '.join(sorted(cats))}). Event #{event_id}")
 
-    return {"event_id": event_id, "decision": decision, "score": final,
-            "categories": sorted(cats), "degraded": degraded, "reason": ai_reason,
-            "failed_services": failed, "url_flagged": bool(url_flag), "ai_provider": ai_provider,
-            "prompt_highlights": prompt_highlights}
+    result = {"event_id": event_id, "decision": decision, "score": final,
+              "categories": sorted(cats), "degraded": degraded, "reason": ai_reason,
+              "failed_services": failed, "url_flagged": bool(url_flag), "ai_provider": ai_provider,
+              "prompt_highlights": prompt_highlights}
+    if file_findings:
+        result["file_findings"] = file_findings
+    return result
+
+def analyze_model_output(text):
+    """Scan model output locally and record the result without retaining or forwarding its text."""
+    settings = db.get_settings()
+    score, cats, _matches, raw_score = heuristic_scan_details(text)
+    if secret_scanner.contains_secret(text):
+        score = 100
+        raw_score = max(raw_score, score)
+        cats.add("secret_exposure")
+    decision = decide(score, settings)
+    flag_threshold = int(settings["flag_threshold"])
+    block_threshold = int(settings["block_threshold"])
+    explanation = {
+        "local": {"score": score, "uncapped_score": raw_score, "matches": []},
+        "ai": {"score": None, "evidence": [], "available": False},
+        "url": {"flagged": False, "results": []},
+        "combination": {
+            "final_score": score,
+            "inputs": {"local": score, "ai": 0, "url_floor": 0},
+            "formula": "local score",
+            "flag_threshold": flag_threshold,
+            "block_threshold": block_threshold,
+            "fail_mode": settings["fail_mode"],
+            "policy_override": False,
+            "decision": decision,
+        },
+        "failed_services": [],
+    }
+    event_id = db.insert_event(
+        department="model_output", prompt_preview="[model output omitted]",
+        heuristic_score=score, ai_score=None, url_flag=0, final_score=score,
+        decision=decision, categories=sorted(cats), degraded=False,
+        explanation=explanation)
+    if decision == "block":
+        integrations.send_slack_alert(
+            f":rotating_light: Blocked model output (score {score}, {', '.join(sorted(cats))}). Event #{event_id}")
+    return {"event_id": event_id, "decision": decision, "score": score,
+            "categories": sorted(cats)}

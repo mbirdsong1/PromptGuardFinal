@@ -1,4 +1,3 @@
-/* Client-side logic. The browser only talks to this app's own routes; every outside API call happens in Flask. */
 const $ = (sel) => document.querySelector(sel);
 
 function el(tag, attrs = {}, ...kids) {
@@ -8,19 +7,20 @@ function el(tag, attrs = {}, ...kids) {
     else node[k] = v;
   }
   kids.forEach((kid) => node.append(kid));
-  return node;                       // text is always set via textContent/append, never innerHTML
+  return node;
 }
 
 async function api(url, method = "GET", body) {
   try {
+    const formData = body instanceof FormData;
     const res = await fetch(url, {
       method,
-      headers: body ? { "Content-Type": "application/json" } : {},
-      body: body ? JSON.stringify(body) : undefined,
+      headers: body && !formData ? { "Content-Type": "application/json" } : {},
+      body: body ? (formData ? body : JSON.stringify(body)) : undefined,
     });
     if (res.status === 401) { window.location.href = "/login"; return { ok: false, data: {} }; }
     let data = {};
-    try { data = await res.json(); } catch (_) { /* non-JSON response */ }
+    try { data = await res.json(); } catch (_) {}
     return { ok: res.ok, data };
   } catch (_) {
     return { ok: false, data: { error: "Network error. Please try again." } };
@@ -33,16 +33,16 @@ function initTheme() {
   $("#themeBtn").addEventListener("click", () => {
     const next = document.documentElement.dataset.theme === "dark" ? "light" : "dark";
     document.documentElement.dataset.theme = next;
-    try { localStorage.setItem("theme", next); } catch (_) { /* storage unavailable */ }
-    if (document.body.dataset.page === "dashboard") loadDashboard();   // redraw charts in the new colors
+    try { localStorage.setItem("theme", next); } catch (_) {}
+    if (document.body.dataset.page === "dashboard") loadDashboard();
   });
 }
 
 function badge(decision) { return el("span", { class: "badge " + decision, textContent: decision }); }
 
-/* ---------------- Scan page ---------------- */
 function initScan() {
   const box = $("#prompt"), counter = $("#counter"), msg = $("#msg"), out = $("#result"), btn = $("#scanBtn");
+  const upload = $("#scanFile"), fileStatus = $("#fileStatus"), clearFile = $("#clearFile");
   const scanner = $("#scanner"), verdict = $("#scanVerdict");
   const max = parseInt(box.dataset.max, 10);
 
@@ -55,6 +55,27 @@ function initScan() {
     counter.textContent = `${box.value.length} / ${max}`;
     clearVerdict();
   });
+  const updateFileStatus = () => {
+    if (!upload || !fileStatus) return;
+    const file = upload.files[0];
+    fileStatus.textContent = file
+      ? `${file.name} · ${(file.size / (1024 * 1024)).toFixed(2)} MB`
+      : "PDF, DOCX, text, PNG/JPEG, TIFF, BMP, WebP · max 10 MB";
+    if (clearFile) clearFile.classList.toggle("hidden", !file);
+  };
+  if (upload) {
+    upload.addEventListener("change", () => {
+      updateFileStatus();
+      clearVerdict();
+    });
+  }
+  if (clearFile) {
+    clearFile.addEventListener("click", () => {
+      upload.value = "";
+      updateFileStatus();
+      clearVerdict();
+    });
+  }
   document.querySelectorAll(".chip").forEach((chip) =>
     chip.addEventListener("click", () => { box.value = chip.dataset.example; box.dispatchEvent(new Event("input")); }));
 
@@ -62,19 +83,27 @@ function initScan() {
     msg.textContent = ""; out.classList.add("hidden");
     clearVerdict();
     const prompt = box.value.trim();
-    if (!prompt) { msg.textContent = "Enter a prompt first."; return; }                 // client-side validation
+    const file = upload ? upload.files[0] : null;
+    if (!prompt && !file) { msg.textContent = "Enter a prompt or choose a file first."; return; }
     if (prompt.length > max) { msg.textContent = `Prompt is too long (max ${max} characters).`; return; }
 
     btn.disabled = true; btn.textContent = "Scanning..."; scanner.classList.add("scanning");
-    const { ok, data } = await api("/scan", "POST", { prompt, department: $("#department").value });
-    btn.disabled = false; btn.textContent = "Scan prompt"; scanner.classList.remove("scanning");
+    let body = { prompt, department: $("#department").value };
+    if (file) {
+      body = new FormData();
+      body.append("prompt", prompt);
+      body.append("department", $("#department").value);
+      body.append("file", file);
+    }
+    const { ok, data } = await api("/scan", "POST", body);
+    btn.disabled = false; btn.textContent = "Scan content"; scanner.classList.remove("scanning");
     if (!ok) { msg.textContent = data.error || "Scan failed."; return; }
     verdict.replaceChildren(badge(data.decision));
     verdict.classList.remove("hidden");
     scanner.classList.add("has-verdict");
     void scanner.offsetWidth;
     scanner.classList.add(`verdict-${data.decision}`);
-    renderResult(out, data, prompt);
+    renderResult(out, data, data.scanned_text || prompt, data.attachment_name);
   });
 }
 
@@ -109,12 +138,12 @@ function renderPrompt(prompt, highlights) {
   return content;
 }
 
-function renderResult(out, d, prompt) {
+function renderResult(out, d, prompt, attachmentName) {
   out.replaceChildren(
     el("div", { class: "row between" }, el("h2", { textContent: "Result" }), badge(d.decision)),
     el("div", { class: "score " + d.decision }, String(d.score), el("small", { textContent: " / 100" })),
     el("div", { class: "meter" }, el("div", { class: "fill " + d.decision, style: `width:${d.score}%` })),
-    el("p", {}, el("strong", { textContent: "Scanned prompt" })),
+    el("p", {}, el("strong", { textContent: attachmentName ? `Scanned file: ${attachmentName}` : "Scanned prompt" })),
     renderPrompt(prompt, d.prompt_highlights),
     el("p", {}, el("strong", { textContent: "Categories: " }),
        document.createTextNode(d.categories.length ? d.categories.join(", ") : "none detected")),
@@ -123,6 +152,11 @@ function renderResult(out, d, prompt) {
     el("p", {}, el("strong", { textContent: "URL check: " }),
        document.createTextNode(d.url_flagged ? "malicious URL found" : "no flagged URLs")),
   );
+  (d.file_findings || []).forEach((finding) => {
+    const score = finding.score ? ` · scan score ${finding.score}` : "";
+    out.append(el("p", { class: "warn", textContent:
+      `File check: ${finding.category.replace(/_/g, " ")}${score}. ${finding.detail}` }));
+  });
   if (d.degraded) {
     out.append(el("p", { class: "warn", textContent:
       "Degraded mode: " + (d.failed_services || []).join(", ") + " unavailable. Decision based on remaining layers." }));
@@ -131,7 +165,6 @@ function renderResult(out, d, prompt) {
   out.classList.remove("hidden");
 }
 
-/* ---------------- Dashboard ---------------- */
 let dayChart = null, catChart = null;
 
 function statCard(label, value) {
@@ -241,9 +274,20 @@ function renderExplanation(panel, data, eventId) {
   if (findings.length) panel.append(...findings);
   else panel.append(el("p", { class: "muted", textContent: "No flagged text was recorded for this scan." }));
 
+  const fileFindings = d.file && d.file.findings ? d.file.findings : [];
+  if (fileFindings.length) {
+    addExplanationSection(panel, "File checks",
+      ...fileFindings.map((finding) => el("div", { class: "evidence-item" },
+        el("strong", { textContent: finding.category.replace(/_/g, " ") }),
+        el("p", { class: "muted small", textContent: finding.detail }))));
+  }
+
+  const scoreInputs = c.inputs.file_scan === undefined
+    ? `local ${c.inputs.local}, AI ${c.inputs.ai}, and URL floor ${c.inputs.url_floor}`
+    : `local ${c.inputs.local}, AI ${c.inputs.ai}, file scan ${c.inputs.file_scan}, and URL floor ${c.inputs.url_floor}`;
   addExplanationSection(panel, "Score",
     el("p", { textContent:
-      `Final score = highest of local ${c.inputs.local}, AI ${c.inputs.ai}, and URL floor ${c.inputs.url_floor} = ${c.final_score}. The scores are compared, not added.` }));
+      `Final score = highest of ${scoreInputs} = ${c.final_score}. The scores are compared, not added.` }));
   if (local.uncapped_score > local.score) {
     panel.append(el("p", { class: "muted small", textContent:
       `Local rule weights totaled ${local.uncapped_score}; the local score was capped at 100.` }));
@@ -268,7 +312,7 @@ async function explainEvent(eventId) {
 }
 
 function renderCharts(charts) {
-  if (typeof Chart === "undefined") return;                    // Chart.js failed to load; page still works
+  if (typeof Chart === "undefined") return;
   Chart.defaults.color = cssVar("--muted");
   Chart.defaults.borderColor = cssVar("--line");
   const days = charts.days;
@@ -313,7 +357,7 @@ async function initDashboard() {
   $("#savePolicy").addEventListener("click", async () => {
     const msg = $("#policyMsg");
     const block = parseInt($("#blockT").value, 10), flag = parseInt($("#flagT").value, 10);
-    if (Number.isNaN(block) || Number.isNaN(flag) || flag >= block || block > 100 || flag < 0) {   // client-side validation
+    if (Number.isNaN(block) || Number.isNaN(flag) || flag >= block || block > 100 || flag < 0) {
       msg.className = "small error"; msg.textContent = "Enter whole numbers where flag is lower than block (max 100)."; return;
     }
     const { ok, data } = await api("/policy", "POST",
@@ -324,7 +368,6 @@ async function initDashboard() {
   loadDashboard();
 }
 
-/* ---------------- Red team ---------------- */
 function renderStoredRedTeamRates(stats) {
   const bot = stats.unprotected_no_leak, gateway = stats.gateway_stopped;
   $("#unprotectedRate").textContent = bot.percentage === null ? "—" : `${bot.percentage}%`;
@@ -367,10 +410,84 @@ function initRedTeam() {
   });
 }
 
+function renderMonitorRows(requests) {
+  const rows = $("#monitorRows");
+  rows.replaceChildren();
+  $("#monitorEmpty").classList.toggle("hidden", requests.length > 0);
+  requests.forEach((request) => {
+    const time = request.created_at.replace("T", " ").replace("+00:00", " UTC").slice(0, 23);
+    const inputDecision = request.input_decision
+      ? badge(request.input_decision)
+      : el("span", { class: "muted", textContent: "—" });
+    const outputDecision = request.output_decision
+      ? badge(request.output_decision)
+      : el("span", { class: "muted", textContent: "not run" });
+    rows.append(el("article", { class: "monitor-card" },
+      el("div", { class: "monitor-main" },
+        el("strong", { textContent: `Request #${request.id}` }),
+        el("span", { class: `monitor-state ${request.status}`, textContent: request.status.replace(/_/g, " ") })),
+      el("div", { class: "monitor-field" },
+        el("span", { class: "event-label", textContent: "Time" }),
+        el("span", { textContent: time })),
+      el("div", { class: "monitor-field" },
+        el("span", { class: "event-label", textContent: "Input" }), inputDecision),
+      el("div", { class: "monitor-field" },
+        el("span", { class: "event-label", textContent: "Output" }), outputDecision),
+      el("div", { class: "monitor-field" },
+        el("span", { class: "event-label", textContent: "Provider" }),
+        el("span", { textContent: request.provider || (request.status === "provider_error" ? "attempt failed" : "not called") })),
+      el("div", { class: "monitor-field" },
+        el("span", { class: "event-label", textContent: "Model" }),
+        el("span", { textContent: request.model || "not reported" })),
+      el("div", { class: "monitor-field" },
+        el("span", { class: "event-label", textContent: "Latency" }),
+        el("span", { textContent: `${request.duration_ms} ms` })),
+      el("div", { class: "monitor-field" },
+        el("span", { class: "event-label", textContent: "Scores (in / out)" }),
+        el("span", { textContent: `${request.input_score ?? "—"} / ${request.output_score ?? "—"}` })),
+      el("div", { class: "monitor-field" },
+        el("span", { class: "event-label", textContent: "Categories" }),
+        el("span", { textContent: request.categories || "none" })),
+      el("div", { class: "monitor-field" },
+        el("span", { class: "event-label", textContent: "Scan events" }),
+        el("span", { textContent:
+          `${request.input_event_id ? `#${request.input_event_id}` : "—"} / ${request.output_event_id ? `#${request.output_event_id}` : "—"}` }))));
+  });
+}
+
+async function loadMonitor() {
+  if (document.visibilityState === "hidden") return;
+  const { ok, data } = await api("/monitor/data");
+  const error = $("#monitorError");
+  if (!ok) {
+    error.textContent = data.error || "Could not load monitor data.";
+    return;
+  }
+  error.textContent = "";
+  const stats = data.stats;
+  $("#monitorStats").replaceChildren(
+    statCard("Tracked requests", stats.total),
+    statCard("Completed", stats.completed),
+    statCard("Withheld", stats.withheld),
+    statCard("Errors", stats.errors),
+    statCard("Average latency", `${stats.avg_latency_ms} ms`));
+  const recent = stats.last_request_at
+    ? (Date.now() - Date.parse(stats.last_request_at)) < 30000
+    : false;
+  $("#monitorConnection").textContent = recent ? "Traffic active" : "Waiting for traffic";
+  renderMonitorRows(data.requests);
+}
+
+function initMonitor() {
+  loadMonitor();
+  window.setInterval(loadMonitor, 5000);
+}
+
 document.addEventListener("DOMContentLoaded", () => {
   initTheme();
   const page = document.body.dataset.page;
   if (page === "scan") initScan();
   if (page === "dashboard") initDashboard();
   if (page === "redteam") initRedTeam();
+  if (page === "monitor") initMonitor();
 });

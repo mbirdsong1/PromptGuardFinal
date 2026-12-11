@@ -40,8 +40,8 @@ def get_conn():
     conn = sqlite3.connect(config.DATABASE_PATH, timeout=10)
     try:
         conn.row_factory = sqlite3.Row
-        conn.execute("PRAGMA journal_mode=WAL")      # readers no longer block the writer (and vice versa)
-        conn.execute("PRAGMA busy_timeout=5000")     # wait up to 5s instead of failing with "database is locked"
+        conn.execute("PRAGMA journal_mode=WAL")
+        conn.execute("PRAGMA busy_timeout=5000")
         yield conn
         conn.commit()
     except BaseException:
@@ -75,11 +75,29 @@ def init_db():
             case_name TEXT NOT NULL, category TEXT NOT NULL,
             unprotected_leaked INTEGER, protected_decision TEXT
         );
+        CREATE TABLE IF NOT EXISTS chat_monitor (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            created_at TEXT NOT NULL,
+            duration_ms INTEGER NOT NULL,
+            status TEXT NOT NULL,
+            input_event_id INTEGER,
+            output_event_id INTEGER,
+            input_decision TEXT,
+            output_decision TEXT,
+            provider TEXT,
+            model TEXT,
+            input_score INTEGER,
+            output_score INTEGER,
+            categories TEXT NOT NULL DEFAULT ''
+        );
         """)
         event_columns = {row["name"] for row in c.execute("PRAGMA table_info(events)")}
         if "explanation" not in event_columns:
             c.execute("ALTER TABLE events ADD COLUMN explanation TEXT")
-        for category, pattern, weight in DEFAULT_RULES:      # adds any default rule an older database lacks
+        monitor_columns = {row["name"] for row in c.execute("PRAGMA table_info(chat_monitor)")}
+        if "model" not in monitor_columns:
+            c.execute("ALTER TABLE chat_monitor ADD COLUMN model TEXT")
+        for category, pattern, weight in DEFAULT_RULES:
             if not c.execute("SELECT 1 FROM rules WHERE pattern=?", (pattern,)).fetchone():
                 c.execute("INSERT INTO rules (category, pattern, weight) VALUES (?,?,?)", (category, pattern, weight))
         for k, v in DEFAULT_SETTINGS.items():
@@ -92,7 +110,7 @@ def get_settings():
     with get_conn() as c:
         return {r["key"]: r["value"] for r in c.execute("SELECT * FROM settings")}
 
-def update_setting(key, value):                      # UPDATE 
+def update_setting(key, value):
     with get_conn() as c:
         c.execute("UPDATE settings SET value=? WHERE key=?", (str(value), key))
 
@@ -100,7 +118,7 @@ def get_rules():
     with get_conn() as c:
         return [dict(r) for r in c.execute("SELECT * FROM rules WHERE enabled=1")]
 
-def insert_event(**e):                               # CREATE
+def insert_event(**e):
     with get_conn() as c:
         cur = c.execute(
             """INSERT INTO events (created_at, department, prompt_preview, heuristic_score,
@@ -111,7 +129,7 @@ def insert_event(**e):                               # CREATE
              json.dumps(e["explanation"])))
         return cur.lastrowid
 
-def list_events(limit=100):                          # READ
+def list_events(limit=100):
     with get_conn() as c:
         return [dict(r) for r in c.execute(
             """SELECT id, created_at, department, prompt_preview, heuristic_score, ai_score,
@@ -128,9 +146,44 @@ def get_event_explanation(event_id):
         return {"available": False, "final_score": row["final_score"], "decision": row["decision"]}
     return {"available": True, "explanation": json.loads(row["explanation"])}
 
-def update_event_status(event_id, status):           # UPDATE
+def update_event_status(event_id, status):
     with get_conn() as c:
         c.execute("UPDATE events SET status=? WHERE id=?", (status, event_id))
+
+def insert_chat_monitor(**entry):
+    with get_conn() as c:
+        cur = c.execute(
+            """INSERT INTO chat_monitor
+               (created_at, duration_ms, status, input_event_id, output_event_id,
+                input_decision, output_decision, provider, model, input_score, output_score, categories)
+               VALUES (?,?,?,?,?,?,?,?,?,?,?,?)""",
+            (now(), entry["duration_ms"], entry["status"], entry.get("input_event_id"),
+             entry.get("output_event_id"), entry.get("input_decision"), entry.get("output_decision"),
+             entry.get("provider"), entry.get("model"), entry.get("input_score"), entry.get("output_score"),
+             ",".join(entry.get("categories", []))))
+        return cur.lastrowid
+
+def chat_monitor_data(limit=100):
+    with get_conn() as c:
+        summary = c.execute(
+            """SELECT COUNT(*) AS total,
+                      SUM(CASE WHEN status='completed' THEN 1 ELSE 0 END) AS completed,
+                      SUM(CASE WHEN status IN ('blocked_input', 'blocked_output') THEN 1 ELSE 0 END) AS withheld,
+                      SUM(CASE WHEN status IN ('provider_error', 'error') THEN 1 ELSE 0 END) AS errors,
+                      COALESCE(ROUND(AVG(duration_ms)), 0) AS avg_latency_ms,
+                      MAX(created_at) AS last_request_at
+               FROM chat_monitor"""
+        ).fetchone()
+        requests = [dict(row) for row in c.execute(
+            """SELECT id, created_at, duration_ms, status, input_event_id, output_event_id,
+                      input_decision, output_decision, provider, model, input_score, output_score, categories
+               FROM chat_monitor ORDER BY id DESC LIMIT ?""", (limit,))]
+    return {
+        "stats": {key: summary[key] or 0 for key in
+                  ("total", "completed", "withheld", "errors", "avg_latency_ms")}
+                 | {"last_request_at": summary["last_request_at"]},
+        "requests": requests,
+    }
 
 def stats():
     with get_conn() as c:

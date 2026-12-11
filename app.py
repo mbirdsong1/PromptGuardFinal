@@ -1,22 +1,45 @@
-"""Flask entry point: routes only. Logic lives in detector.py, data in db.py, services in integrations.py."""
+"""Flask entry point for routes."""
+
 import hmac
-from functools import wraps
 import math
-from flask import Flask, render_template, request, jsonify, session, redirect, url_for, make_response
-import config, db, detector, integrations, redteam
+import time
+from dataclasses import asdict
+from functools import wraps
+
+from flask import (
+    Flask,
+    jsonify,
+    make_response,
+    redirect,
+    render_template,
+    request,
+    session,
+    url_for,
+)
+
+import config
+import db
+import detector
+import file_scanner
+import integrations
+import redteam
 from ratelimit import RequestLimiter, login_limiter
 
 app = Flask(__name__)
 app.secret_key = config.SECRET_KEY
 app.config.update(SESSION_COOKIE_HTTPONLY=True, SESSION_COOKIE_SAMESITE="Lax")
+app.config["MAX_CONTENT_LENGTH"] = config.MAX_UPLOAD_BYTES + 64 * 1024
 db.init_db()
 api_scan_limiter = RequestLimiter(
     config.PROMPTGUARD_API_MAX_REQUESTS, config.PROMPTGUARD_API_WINDOW_SECONDS)
+file_scan_limiter = RequestLimiter(max_requests=5, window_seconds=60)
 
 VALID_STATUS = {"open", "reviewed", "false_positive"}
 
+
 def bad(msg, code=400):
     return jsonify({"error": msg}), code
+
 
 def api_key_required(view):
     @wraps(view)
@@ -39,6 +62,7 @@ def api_key_required(view):
         return view(*args, **kwargs)
     return wrapper
 
+
 def api_prompt():
     data = request.get_json(silent=True)
     if not isinstance(data, dict):
@@ -51,34 +75,124 @@ def api_prompt():
         return None, bad(f"Prompt is too long (max {config.MAX_PROMPT_CHARS} characters).")
     return text, None
 
+
+def scan_input(read_department=False):
+    """Read either the existing JSON prompt contract or a prompt plus one uploaded file."""
+    attachment_name = None
+    file_findings = []
+    if request.mimetype == "multipart/form-data":
+        prompt = request.form.get("prompt", "")
+        department = request.form.get("department", "general")
+        upload = request.files.get("file")
+        if not isinstance(prompt, str):
+            return "", "", None, [], bad("Prompt must be text.")
+        if len(prompt.strip()) > config.MAX_PROMPT_CHARS:
+            return "", "", None, [], bad(
+                f"Prompt is too long (max {config.MAX_PROMPT_CHARS} characters).")
+        if read_department and not isinstance(department, str):
+            return "", "", None, [], bad("Department must be text.")
+
+        text_parts = [prompt.strip()] if prompt.strip() else []
+        if upload and upload.filename:
+            try:
+                scanned_file = file_scanner.scan_uploaded_file(upload.filename, upload.stream)
+            except file_scanner.OCRUnavailable as exc:
+                return "", "", None, [], bad(str(exc), 503)
+            except file_scanner.FileScanError as exc:
+                return "", "", None, [], bad(str(exc))
+            text_parts.append(scanned_file.text)
+            file_findings = [asdict(finding) for finding in scanned_file.findings]
+            attachment_name = upload.filename.replace("\\", "/").rsplit("/", 1)[-1]
+        if not text_parts:
+            return "", "", None, [], bad("Provide a prompt or upload a file.")
+        text = "\n\n".join(text_parts)
+        if len(text) > config.MAX_DOCUMENT_CHARS:
+            return "", "", None, [], bad(
+                f"Combined prompt and file text exceeds the {config.MAX_DOCUMENT_CHARS}-character limit.")
+        department = (department or "general").strip()[:40] if read_department else "n8n"
+        return text, department, attachment_name, file_findings, None
+
+    text, error = api_prompt()
+    if error:
+        return "", "", None, [], error
+    department = "general"
+    if read_department:
+        data = request.get_json(silent=True)
+        department = data.get("department", "general")
+        if not isinstance(department, str):
+            return "", "", None, [], bad("Department must be text.")
+        department = (department or "general").strip()[:40]
+    return text, department, attachment_name, file_findings, None
+
+
+def file_scan_rate_limited():
+    retry_after = file_scan_limiter.consume(request.remote_addr or "unknown")
+    if not retry_after:
+        return None
+    response, status = bad("File scan rate limit exceeded. Try again shortly.", 429)
+    response.headers["Retry-After"] = str(retry_after)
+    return response, status
+
+
+@app.errorhandler(413)
+def request_too_large(_error):
+    return bad("Upload is too large. Files are limited to 10 MB.", 413)
+
+
 def admin_required(view):
     """Protects admin pages (redirect to login) and admin APIs (401 JSON)."""
     @wraps(view)
     def wrapper(*args, **kwargs):
         if not session.get("admin"):
-            if request.method != "GET" or request.path in ("/events", "/policy"):
+            if request.method != "GET" or request.path in ("/events", "/policy", "/monitor/data"):
                 return bad("Please log in as admin.", 401)
             return redirect(url_for("login"))
         return view(*args, **kwargs)
     return wrapper
 
-# ---------- public pages ----------
+
+def _record_chat_monitor(started, status, scan=None, output_scan=None, provider=None, model=None):
+    input_scan = scan or {}
+    output_result = output_scan or {}
+    categories = sorted(
+        set(input_scan.get("categories", []))
+        | set(output_result.get("categories", []))
+    )
+    return db.insert_chat_monitor(
+        duration_ms=max(0, int((time.perf_counter() - started) * 1000)),
+        status=status,
+        input_event_id=input_scan.get("event_id"),
+        output_event_id=output_result.get("event_id"),
+        input_decision=input_scan.get("decision"),
+        output_decision=output_result.get("decision"),
+        provider=provider,
+        model=model,
+        input_score=input_scan.get("score"),
+        output_score=output_result.get("score"),
+        categories=categories)
+
 @app.get("/")
 def index():
-    return render_template("index.html", max_chars=config.MAX_PROMPT_CHARS)
+    return render_template("index.html", max_chars=config.MAX_PROMPT_CHARS,
+                           max_document_chars=config.MAX_DOCUMENT_CHARS)
 
 @app.post("/scan")
 def scan():
-    text, error = api_prompt()
+    if request.mimetype == "multipart/form-data":
+        limited = file_scan_rate_limited()
+        if limited:
+            return limited
+    text, department, attachment_name, file_findings, error = scan_input(read_department=True)
     if error:
         return error
-    data = request.get_json(silent=True)
-    dept = data.get("department", "general")
-    if not isinstance(dept, str):
-        return bad("Department must be text.")
-    dept = (dept or "general").strip()[:40]
     try:
-        return jsonify(detector.analyze(text, dept))
+        if file_findings:
+            result = detector.analyze(text, department, file_findings=file_findings)
+        else:
+            result = detector.analyze(text, department)
+        if attachment_name:
+            result.update({"attachment_name": attachment_name, "scanned_text": text})
+        return jsonify(result)
     except Exception:
         app.logger.exception("scan failed")
         return bad("Something went wrong while scanning. Please try again.", 500)
@@ -86,12 +200,22 @@ def scan():
 @app.post("/api/scan")
 @api_key_required
 def api_scan():
-    text, error = api_prompt()
+    if request.mimetype == "multipart/form-data":
+        limited = file_scan_rate_limited()
+        if limited:
+            return limited
+    text, _department, attachment_name, file_findings, error = scan_input()
     if error:
         return error
 
     try:
-        return jsonify(detector.analyze(text, department="n8n"))
+        if file_findings:
+            result = detector.analyze(text, department="n8n", file_findings=file_findings)
+        else:
+            result = detector.analyze(text, department="n8n")
+        if attachment_name:
+            result.update({"attachment_name": attachment_name, "scanned_text": text})
+        return jsonify(result)
     except Exception:
         app.logger.exception("API scan failed")
         return bad("Something went wrong while scanning. Please try again.", 500)
@@ -103,9 +227,15 @@ def api_chat():
     if error:
         return error
 
+    started = time.perf_counter()
+    scan = None
+    output_scan = None
+    provider = None
+    model = None
     try:
         scan = detector.analyze(text, department="n8n")
         if scan["decision"] != "allow":
+            _record_chat_monitor(started, "blocked_input", scan=scan)
             return jsonify({
                 "event_id": scan["event_id"],
                 "decision": scan["decision"],
@@ -120,6 +250,25 @@ def api_chat():
             })
 
         generated = integrations.generate_response(text)
+        provider = generated["provider"]
+        model = generated.get("model")
+        output_scan = detector.analyze_model_output(generated["answer"])
+        if output_scan["decision"] != "allow":
+            _record_chat_monitor(started, "blocked_output", scan=scan,
+                                 output_scan=output_scan, provider=provider, model=model)
+            return jsonify({
+                "event_id": scan["event_id"],
+                "decision": "block",
+                "input_decision": scan["decision"],
+                "output_decision": output_scan["decision"],
+                "output_event_id": output_scan["event_id"],
+                "score": output_scan["score"],
+                "categories": output_scan["categories"],
+                "answer": "PromptGuard withheld the model response because it did not pass output scanning.",
+                "provider": None,
+            })
+        _record_chat_monitor(started, "completed", scan=scan, output_scan=output_scan,
+                             provider=provider, model=model)
         return jsonify({
             "event_id": scan["event_id"],
             "decision": scan["decision"],
@@ -129,24 +278,40 @@ def api_chat():
             "provider": generated["provider"],
         })
     except integrations.IntegrationError as exc:
+        try:
+            _record_chat_monitor(started, "provider_error", scan=scan,
+                                 output_scan=output_scan, provider=provider, model=model)
+        except Exception:
+            app.logger.exception("Could not record API chat monitoring event")
+            return bad("The request failed and could not be recorded.", 500)
         app.logger.warning("API chat model failed: %s", exc)
         return bad("The configured model service could not generate a response.", 502)
     except Exception:
         app.logger.exception("API chat failed")
+        try:
+            _record_chat_monitor(started, "error", scan=scan,
+                                 output_scan=output_scan, provider=provider, model=model)
+        except Exception:
+            app.logger.exception("Could not record API chat monitoring event")
         return bad("Something went wrong while handling the chat request.", 500)
 
-# ---------- auth ----------
 @app.route("/login", methods=["GET", "POST"])
 def login():
     error = None
     if request.method == "POST":
         client = request.remote_addr or "unknown"
         wait = login_limiter.retry_after(client)
-        if wait:                                          # locked out: do not even check the password
+        if wait:
             app.logger.warning("Login locked out for %s (%ss left)", client, wait)
             minutes = math.ceil(wait / 60)
-            resp = make_response(render_template("login.html",
-                error=f"Too many failed attempts. Try again in about {minutes} minute{'s' if minutes != 1 else ''}."), 429)
+            unit = "minute" if minutes == 1 else "minutes"
+            resp = make_response(
+                render_template(
+                    "login.html",
+                    error=f"Too many failed attempts. Try again in about {minutes} {unit}.",
+                ),
+                429,
+            )
             resp.headers["Retry-After"] = str(wait)
             return resp
         supplied = request.form.get("password", "")
@@ -160,7 +325,11 @@ def login():
         else:
             login_limiter.record_failure(client)
             left = login_limiter.attempts_left(client)
-            error = "Incorrect password." + (f" {left} attempt{'s' if left != 1 else ''} left." if left <= 2 else "")
+            if left <= 2:
+                unit = "attempt" if left == 1 else "attempts"
+                error = f"Incorrect password. {left} {unit} left."
+            else:
+                error = "Incorrect password."
             if left == 0:
                 error = "Incorrect password. Too many failed attempts, so login is paused for a while."
     return render_template("login.html", error=error)
@@ -170,11 +339,20 @@ def logout():
     session.clear()
     return redirect(url_for("index"))
 
-# ---------- admin pages and APIs ----------
 @app.get("/dashboard")
 @admin_required
 def dashboard():
     return render_template("dashboard.html")
+
+@app.get("/monitor")
+@admin_required
+def monitor_page():
+    return render_template("monitor.html")
+
+@app.get("/monitor/data")
+@admin_required
+def monitor_data():
+    return jsonify(db.chat_monitor_data())
 
 @app.get("/events")
 @admin_required
@@ -192,7 +370,10 @@ def event_explanation(event_id):
 @app.post("/events/<int:event_id>/status")
 @admin_required
 def set_status(event_id):
-    status = (request.get_json(silent=True) or {}).get("status")
+    data = request.get_json(silent=True)
+    if not isinstance(data, dict):
+        return bad("Expected a JSON object.")
+    status = data.get("status")
     if status not in VALID_STATUS:
         return bad("Invalid status.")
     db.update_event_status(event_id, status)
@@ -202,7 +383,9 @@ def set_status(event_id):
 @admin_required
 def policy():
     if request.method == "POST":
-        data = request.get_json(silent=True) or {}
+        data = request.get_json(silent=True)
+        if not isinstance(data, dict):
+            return bad("Expected a JSON object.")
         try:
             block, flag = int(data["block_threshold"]), int(data["flag_threshold"])
         except (KeyError, ValueError, TypeError):
@@ -224,9 +407,11 @@ def redteam_page():
 @app.post("/redteam/run")
 @admin_required
 def run_redteam():
-    data = request.get_json(silent=True) or {}
+    data = request.get_json(silent=True)
+    if not isinstance(data, dict):
+        return bad("Expected a JSON object.")
     try:
-        if "case" in data:                                   # the page runs one test at a time to show progress
+        if "case" in data:
             try:
                 index = int(data["case"])
             except (ValueError, TypeError):

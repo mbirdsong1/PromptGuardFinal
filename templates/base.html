@@ -19,6 +19,7 @@
       <a href="{{ url_for('index') }}">Scan</a>
       {% if session.get('admin') %}
         <a href="{{ url_for('dashboard') }}">Dashboard</a>
+        <a href="{{ url_for('monitor_page') }}">LLM Monitor</a>
         <a href="{{ url_for('redteam_page') }}">Red Team</a>
         <a href="{{ url_for('logout') }}">Log out</a>
       {% else %}

@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% block title %}LLM Monitor{% endblock %}
+{% block page %}monitor{% endblock %}
+{% block content %}
+<h1>LLM traffic monitor</h1>
+<section class="card">
+  <h2>Route model traffic through PromptGuard</h2>
+  <p>This monitor records requests sent through the gateway. Configure n8n or your application to call
+    <code>POST /api/chat</code> with its PromptGuard bearer key. Calls made directly to an LLM without
+    passing through this Flask app cannot be observed here.</p>
+  <p class="muted small">Request and response text are not shown or stored in this monitor. “Traffic active”
+    means a gateway request arrived recently; it is not a continuous model health check.</p>
+</section>
+
+<section class="stats monitor-stats" id="monitorStats" aria-live="polite"></section>
+<section class="card">
+  <div class="row between">
+    <h2>Recent requests</h2>
+    <span id="monitorConnection" class="tag">Loading…</span>
+  </div>
+  <p id="monitorError" class="error" role="status"></p>
+  <div id="monitorRows" class="monitor-list"></div>
+  <p id="monitorEmpty" class="muted hidden">No /api/chat requests recorded yet. Route an n8n or application chat through PromptGuard to begin monitoring.</p>
+</section>
+{% endblock %}

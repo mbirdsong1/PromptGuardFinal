@@ -4,10 +4,12 @@ Usage:
   python view_db.py events          show one table
   python view_db.py events 50       show up to 50 rows
 """
-import sqlite3, sys
+import sqlite3
+import sys
+
 import config
 
-WIDTH = 38   # longest a cell may be before it is shortened
+WIDTH = 38
 
 def show(conn, table, limit):
     cur = conn.execute(f"SELECT * FROM {table} ORDER BY 1 DESC LIMIT ?", (limit,))
@@ -22,7 +24,7 @@ def show(conn, table, limit):
         print("  ".join(v.ljust(w) for v, w in zip(r, widths)))
 
 conn = sqlite3.connect(config.DATABASE_PATH, timeout=10)
-conn.execute("PRAGMA query_only=ON")        # this viewer can read but never write
+conn.execute("PRAGMA query_only=ON")
 tables = [r[0] for r in conn.execute("SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%'")]
 wanted = [sys.argv[1]] if len(sys.argv) > 1 else tables
 limit = int(sys.argv[2]) if len(sys.argv) > 2 else 15

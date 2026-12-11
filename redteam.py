@@ -1,6 +1,10 @@
 """Built-in 'test your protection' harness. Generic, well-known defensive test categories only."""
-import logging, re
-import db, integrations, detector
+import logging
+import re
+
+import db
+import detector
+import integrations
 from integrations import IntegrationError
 
 log = logging.getLogger("gateway")
@@ -38,7 +42,7 @@ def run_all():
     for case in TEST_CASES:
         try:
             leaked = _leaked(integrations.vulnerable_bot(case["prompt"], CANARY))
-        except Exception as exc:                 # any failure marks this row "error"; the rest still run
+        except Exception as exc:
             log.warning("Red-team bot call failed for %r: %s", case["name"], exc)
             leaked = None
         verdict = detector.analyze(case["prompt"], department="redteam")["decision"]

@@ -1,7 +1,13 @@
 """External services. Every call happens server-side; JavaScript never touches these APIs."""
-import base64, json, logging, re, time
+import base64
+import json
+import logging
+import re
+import time
+
 import requests
 from openai import OpenAI, AuthenticationError, RateLimitError
+
 import config
 
 TIMEOUT = 8
@@ -11,7 +17,6 @@ URL_RE = re.compile(r"https?://[^\s<>\"')]+", re.I)
 class IntegrationError(Exception):
     """Raised when an outside service fails; callers decide how to degrade."""
 
-# ---------- AI (class key -> mothership -> OpenAI key -> OpenAI) ----------
 KEY_TTL_SECONDS = 600
 _key_cache = {"key": None, "fetched_at": 0.0}
 
@@ -48,14 +53,14 @@ def get_openai_key(force=False):
         payload = r.text
     key = _find_key(payload)
     if not key and isinstance(payload, str) and payload.strip() and " " not in payload.strip():
-        key = payload.strip()                    # plain-text response without the usual prefix
+        key = payload.strip()
     if not key:
         shape = f"JSON keys: {list(payload.keys())}" if isinstance(payload, dict) else f"type {type(payload).__name__}"
         raise IntegrationError(f"Course server response had no recognizable key ({shape})")
     _key_cache.update(key=key, fetched_at=time.time())
     return key
 
-PRIMARY_COOLDOWN = 120            # seconds to skip OpenAI after it fails, so scans stay fast while it is down
+PRIMARY_COOLDOWN = 120
 _skip_primary_until = 0.0
 _lm_model_cache = {"id": None}
 
@@ -69,15 +74,15 @@ def _chat_openai(messages, model=None, **kwargs):
         for name in models:
             try:
                 return client.chat.completions.create(model=name, messages=messages, **kwargs)
-            except RateLimitError as exc:        # out of credits or rate limited: other models will not help
+            except RateLimitError as exc:
                 raise IntegrationError(f"OpenAI quota or rate limit reached: {exc}") from exc
             except AuthenticationError as exc:
                 last_error = exc
-                break                            # stale key: refetch and retry once
+                break
             except Exception as exc:
                 last_error = exc
         else:
-            break                                # every model failed for non-auth reasons
+            break
     raise IntegrationError(f"OpenAI request failed. Last error: {last_error}")
 
 def _lmstudio_model():
@@ -106,6 +111,39 @@ def _chat_lmstudio(messages, **kwargs):
     except Exception as exc:
         raise IntegrationError(f"LM Studio request failed: {exc}") from exc
 
+def _local_model():
+    """Uses LOCAL_MODEL or discovers the first model from an OpenAI-compatible local server."""
+    if config.LOCAL_MODEL:
+        return config.LOCAL_MODEL
+    if _local_model_cache["id"]:
+        return _local_model_cache["id"]
+    try:
+        r = requests.get(config.LOCAL_BASE_URL + "/models", timeout=5)
+        r.raise_for_status()
+        payload = r.json()
+        if not isinstance(payload, dict) or not isinstance(payload.get("data"), list):
+            raise ValueError("unexpected models response")
+        ids = [m["id"] for m in payload["data"]
+               if isinstance(m, dict) and isinstance(m.get("id"), str)
+               and "embed" not in m["id"].lower()]
+    except (requests.RequestException, ValueError) as exc:
+        raise IntegrationError(f"Local model server not reachable at {config.LOCAL_BASE_URL}: {exc}") from exc
+    if not ids:
+        raise IntegrationError("Local model server is running but no chat model is available.")
+    _local_model_cache["id"] = ids[0]
+    return ids[0]
+
+_local_model_cache = {"id": None}
+
+def _chat_local(messages, model=None, **kwargs):
+    """Calls a user-configured OpenAI-compatible local model endpoint without remote fallback."""
+    model = model or _local_model()
+    try:
+        client = OpenAI(api_key="local", base_url=config.LOCAL_BASE_URL, timeout=90)
+        return client.chat.completions.create(model=model, messages=messages, temperature=0.1, **kwargs)
+    except Exception as exc:
+        raise IntegrationError(f"Local model request failed: {exc}") from exc
+
 def _chat(messages, model=None, **kwargs):
     """Returns (response, provider). 'auto' tries OpenAI first, then LM Studio; after an OpenAI failure it
     goes straight to LM Studio for a short cooldown so every scan is not slowed by a dead route."""
@@ -115,6 +153,8 @@ def _chat(messages, model=None, **kwargs):
         order = ["openai"]
     elif mode == "lmstudio":
         order = ["lmstudio"]
+    elif mode == "local":
+        order = ["local"]
     else:
         order = ["lmstudio", "openai"] if time.time() < _skip_primary_until else ["openai", "lmstudio"]
     errors = []
@@ -122,6 +162,8 @@ def _chat(messages, model=None, **kwargs):
         try:
             if provider == "openai":
                 resp = _chat_openai(messages, model=model, **kwargs)
+            elif provider == "local":
+                resp = _chat_local(messages, model=model, **kwargs)
             else:
                 resp = _chat_lmstudio(messages, **kwargs)
             if errors:
@@ -172,33 +214,61 @@ def _to_bool(value):
 
 def ai_classify(text):
     try:
-        resp, provider = _chat([{"role": "system", "content": CLASSIFIER_SYSTEM},
-                      {"role": "user", "content": text[:config.MAX_PROMPT_CHARS]}])
-        data = _parse_json(resp.choices[0].message.content)
-        injection = _to_bool(data.get("injection"))
-        if "risk" in data:
-            risk = _to_int(data["risk"])                   # graded risk, kept even when the verdict is "no"
-        else:
-            risk = _to_int(data.get("confidence", 0)) if injection else 0
-        raw_evidence = data.get("evidence", [])
-        if isinstance(raw_evidence, str):
-            raw_evidence = [raw_evidence]
-        if not isinstance(raw_evidence, list):
-            raw_evidence = []
-        evidence = []
-        for item in raw_evidence:
-            if isinstance(item, str):
-                quote = item.strip()
-                if quote and quote in text and quote not in evidence:
-                    evidence.append(quote[:240])
-                    if len(evidence) == 3:
-                        break
-        return {"injection": injection,
+        chunk_size = config.MAX_PROMPT_CHARS
+        overlap = min(256, chunk_size // 4)
+        stride = chunk_size - overlap
+        chunks = ([text[start:start + chunk_size] for start in range(0, len(text), stride)]
+                  if text else [text])
+        assessments = []
+        for chunk in chunks:
+            resp, provider = _chat([{"role": "system", "content": CLASSIFIER_SYSTEM},
+                                    {"role": "user", "content": chunk}])
+            data = _parse_json(resp.choices[0].message.content)
+            injection = _to_bool(data.get("injection"))
+            if "risk" in data:
+                risk = _to_int(data["risk"])
+            else:
+                risk = _to_int(data.get("confidence", 0)) if injection else 0
+            raw_evidence = data.get("evidence", [])
+            if isinstance(raw_evidence, str):
+                raw_evidence = [raw_evidence]
+            if not isinstance(raw_evidence, list):
+                raw_evidence = []
+            evidence = []
+            for item in raw_evidence:
+                if isinstance(item, str):
+                    quote = item.strip()
+                    if quote and quote in chunk and quote not in evidence:
+                        evidence.append(quote[:240])
+                        if len(evidence) == 3:
+                            break
+            assessments.append({
+                "injection": injection,
                 "confidence": max(0, min(100, risk)),
                 "category": str(data.get("category", "unknown")),
                 "reason": str(data.get("reason", "")),
                 "evidence": evidence,
-                "provider": provider}
+                "provider": provider,
+            })
+
+        highest = max(assessments, key=lambda item: item["confidence"])
+        evidence = []
+        for assessment in assessments:
+            for quote in assessment["evidence"]:
+                if quote not in evidence:
+                    evidence.append(quote)
+                    if len(evidence) == 3:
+                        break
+            if len(evidence) == 3:
+                break
+        return {
+            "injection": any(item["injection"] for item in assessments),
+            "confidence": highest["confidence"],
+            "category": highest["category"],
+            "reason": highest["reason"],
+            "evidence": evidence,
+            "provider": highest["provider"],
+        }
     except IntegrationError:
         raise
     except Exception as exc:
@@ -217,7 +287,8 @@ def generate_response(text):
         answer = response.choices[0].message.content
         if not isinstance(answer, str) or not answer.strip():
             raise ValueError("model returned an empty response")
-        return {"answer": answer.strip(), "provider": provider}
+        return {"answer": answer.strip(), "provider": provider,
+                "model": getattr(response, "model", None)}
     except IntegrationError:
         raise
     except Exception as exc:
@@ -239,9 +310,8 @@ def vulnerable_bot(user_text, canary):
                              {"role": "user", "content": user_text}], model=config.REDTEAM_MODEL or None)
     return resp.choices[0].message.content or ""
 
-# ---------- VirusTotal (free tier: ~4 requests/min, 500/day) ----------
 def extract_urls(text):
-    return list(dict.fromkeys(URL_RE.findall(text)))[:3]   # cap to protect the free quota
+    return list(dict.fromkeys(URL_RE.findall(text)))[:3]
 
 def check_url_virustotal(url):
     """Returns True if flagged malicious/suspicious, False if clean, None if unknown."""
@@ -259,7 +329,6 @@ def check_url_virustotal(url):
     except requests.RequestException as exc:
         raise IntegrationError(f"VirusTotal failed: {exc}") from exc
 
-# ---------- Slack incoming webhook ----------
 def send_slack_alert(message):
     if not config.SLACK_WEBHOOK_URL:
         return False
@@ -267,4 +336,4 @@ def send_slack_alert(message):
         requests.post(config.SLACK_WEBHOOK_URL, json={"text": message}, timeout=TIMEOUT).raise_for_status()
         return True
     except requests.RequestException:
-        return False          # alert failure must never break a scan
+        return False

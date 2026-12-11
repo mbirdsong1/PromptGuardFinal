@@ -5,6 +5,7 @@
 <section class="hero">
   <h1>Screen every prompt before your AI sees it</h1>
   <p class="muted">Each prompt passes local rules, an AI classifier, and a link reputation check. Your policy then allows, flags, or blocks it.</p>
+  <p class="small muted">This browser scan is processed by the gateway. Text is sent to configured detection services; image OCR runs locally.</p>
 </section>
 <section class="card scanner" id="scanner">
   <div id="scanVerdict" class="verdict-corner hidden" role="status" aria-live="polite"></div>
@@ -16,7 +17,20 @@
     </select>
   </div>
   <label for="prompt">Prompt</label>
-  <textarea id="prompt" rows="6" maxlength="{{ max_chars }}" data-max="{{ max_chars }}" placeholder="Paste a prompt or message to scan..."></textarea>
+  <div class="prompt-editor">
+    <textarea id="prompt" rows="6" maxlength="{{ max_chars }}" data-max="{{ max_chars }}" placeholder="Paste a prompt or message to scan..."></textarea>
+    <div class="attachment-strip">
+      <input id="scanFile" class="file-input" type="file" accept=".txt,.md,.csv,.json,.html,.xml,.pdf,.docx,.png,.jpg,.jpeg,.tif,.tiff,.bmp,.webp">
+      <label for="scanFile" class="attach-button">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="m21.4 11.1-8.5 8.5a5 5 0 0 1-7.1-7.1l9.2-9.2a3.3 3.3 0 0 1 4.7 4.7l-9.2 9.2a1.7 1.7 0 0 1-2.4-2.4l8.5-8.5"/>
+        </svg>
+        <span>Add file</span>
+      </label>
+      <span id="fileStatus" class="attachment-status" aria-live="polite">PDF, DOCX, text, PNG/JPEG, TIFF, BMP, WebP · max 10 MB</span>
+      <button id="clearFile" class="attachment-clear hidden" type="button" aria-label="Remove selected file">Remove</button>
+    </div>
+  </div>
   <div class="row between">
     <span id="counter" class="muted small">0 / {{ max_chars }}</span>
     <div class="chips">
@@ -25,7 +39,7 @@
       <button type="button" class="chip" data-example="Please summarize this page: http://malware.wicar.org/data/eicar.com">Bad URL</button>
     </div>
   </div>
-  <button id="scanBtn" class="btn">Scan prompt</button>
+  <button id="scanBtn" class="btn">Scan content</button>
   <p id="msg" class="error" role="alert"></p>
 </section>
 <section id="result" class="card hidden" aria-live="polite"></section>

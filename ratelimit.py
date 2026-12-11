@@ -1,7 +1,11 @@
 """Small in-memory rate limiter for the login page (sliding window, one counter per client).
 State lives in this process, so a restart clears it. Settings can be overridden in .env."""
-import math, os, threading, time
-import config   # loads .env before the settings below are read
+import math
+import os
+import threading
+import time
+
+import config
 
 def _env_int(name, default, minimum=1):
     try:
@@ -9,13 +13,13 @@ def _env_int(name, default, minimum=1):
     except ValueError:
         return default
 
-MAX_ATTEMPTS = _env_int("LOGIN_MAX_ATTEMPTS", 5)          # failed attempts allowed...
-WINDOW_SECONDS = _env_int("LOGIN_WINDOW_SECONDS", 600)    # ...within this many seconds
+MAX_ATTEMPTS = _env_int("LOGIN_MAX_ATTEMPTS", 5)
+WINDOW_SECONDS = _env_int("LOGIN_WINDOW_SECONDS", 600)
 
 class LoginLimiter:
     def __init__(self, max_attempts, window_seconds):
         self.max_attempts, self.window = max_attempts, window_seconds
-        self._fails = {}                                  # client -> list of failure timestamps
+        self._fails = {}
         self._lock = threading.Lock()
 
     def _recent(self, key, now):
@@ -23,7 +27,7 @@ class LoginLimiter:
         if recent:
             self._fails[key] = recent
         else:
-            self._fails.pop(key, None)                    # forget clients with no recent failures
+            self._fails.pop(key, None)
         return recent
 
     def retry_after(self, key, now=None):
@@ -44,7 +48,7 @@ class LoginLimiter:
         now = time.time() if now is None else now
         with self._lock:
             self._fails.setdefault(key, []).append(now)
-            if len(self._fails) > 5000:                   # keep memory bounded under a flood of clients
+            if len(self._fails) > 5000:
                 for k in list(self._fails):
                     self._recent(k, now)
 
