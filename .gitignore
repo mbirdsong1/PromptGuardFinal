@@ -9,3 +9,4 @@ tempCodeRunnerFile.py
 *.log
 .venv
 .local
+local/
