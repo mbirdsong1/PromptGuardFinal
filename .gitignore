@@ -9,4 +9,5 @@ tempCodeRunnerFile.py
 *.log
 .venv
 .local
-local/
+local/.local/share\pstack-claude-vscode
+
