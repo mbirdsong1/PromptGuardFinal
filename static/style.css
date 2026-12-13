@@ -39,8 +39,8 @@ a:hover { text-decoration: underline; }
   background: var(--panel); border: 1px solid var(--line); border-radius: 999px; box-shadow: var(--shadow); position: sticky; top: 12px; z-index: 5; }
 .brand { display: flex; align-items: center; gap: .65rem; font-weight: 600; font-size: 1.15rem; color: var(--text); }
 .brand:hover { text-decoration: none; }
-.dot { width: 22px; height: 22px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 0 5px var(--glow); position: relative; }
-.dot::after { content: ""; position: absolute; inset: 6px; border-radius: 50%; background: var(--accent-ink); opacity: .9; }
+.brand-mark { width: 32px; height: 32px; flex: 0 0 auto; }
+.brand-mark-bg { fill: url(#brand-gradient); }
 nav { display: flex; flex-wrap: wrap; align-items: center; gap: .25rem; }
 nav a { color: var(--muted); font-weight: 500; padding: .45rem 1rem; border-radius: 999px; }
 nav a:hover { color: var(--text); background: var(--panel2); text-decoration: none; }
@@ -135,6 +135,26 @@ input[type="file"]::file-selector-button:hover { border-color: var(--accent-brig
   background: linear-gradient(to bottom, transparent, var(--glow) 70%, var(--accent-bright)); opacity: .75; animation: sweep 1.5s ease-in-out infinite alternate; }
 @keyframes sweep { from { top: -110px; } to { top: 100%; } }
 
+body[data-page="scan"] { --display: "IBM Plex Sans", "Segoe UI", system-ui, sans-serif; --body: "IBM Plex Sans", "Segoe UI", system-ui, sans-serif; }
+body[data-page="scan"] .container { max-width: 1000px; padding-top: 3.2rem; }
+body[data-page="scan"] .topbar { border-radius: 18px; box-shadow: 0 8px 26px rgba(0,0,0,.18); }
+body[data-page="scan"] .brand-mark { width: 30px; height: 30px; }
+body[data-page="scan"] .brand { gap: .55rem; font-family: "IBM Plex Sans", "Segoe UI", system-ui, sans-serif; font-size: 1.08rem; font-weight: 500; letter-spacing: -.025em; }
+body[data-page="scan"] nav a:first-child { display: none; }
+body[data-page="scan"] .hero { max-width: 860px; margin: 0 auto 1.4rem; }
+body[data-page="scan"] .hero h1 { font-size: clamp(2.35rem, 3.8vw, 2.8rem); letter-spacing: -.035em; font-weight: 500; line-height: 1.08; }
+body[data-page="scan"] .hero p { max-width: none; }
+body[data-page="scan"] .scanner { max-width: 860px; margin: 0 auto 1.4rem; padding: 1.6rem;
+  border: 1px solid var(--line); border-radius: 24px; box-shadow: var(--shadow); }
+body[data-page="scan"] .scanner textarea { min-height: 190px; font-family: var(--body); font-size: .96rem; line-height: 1.6; }
+body[data-page="scan"] .department-row { gap: .75rem; margin-bottom: 1.1rem; }
+body[data-page="scan"] .department-row label { margin: 0; color: var(--text); font-size: .85rem; }
+body[data-page="scan"] #department { border-radius: 11px; }
+body[data-page="scan"] .attach-button { border-radius: 10px; }
+body[data-page="scan"] .chip { border-radius: 10px; }
+body[data-page="scan"] .btn { border-radius: 11px; padding: .75rem 1.25rem; box-shadow: none; }
+body[data-page="scan"] .btn:hover { box-shadow: 0 8px 20px var(--glow); }
+
 .badge { display: inline-block; padding: .18rem .85rem; border-radius: 999px; font: 600 .85rem var(--display); color: var(--badge-ink); }
 .badge.allow { background: var(--allow); } .badge.flag { background: var(--flag); } .badge.block { background: var(--block); }
 .tag { display: inline-block; margin-left: .4rem; padding: .02rem .6rem; border: 1px solid var(--line); border-radius: 999px; color: var(--muted); font-size: .74rem; }
@@ -223,6 +243,9 @@ input[type="file"]::file-selector-button:hover { border-color: var(--accent-brig
   .redteam-rate-grid { grid-template-columns: minmax(0, 1fr); }
   .policy { grid-template-columns: 1fr; } .btn { width: 100%; }
   .container { padding: 1.4rem .9rem 2.4rem; } .scanner { padding: 1.3rem; } .score { font-size: 3rem; }
+  body[data-page="scan"] .container { padding-top: 2rem; }
+  body[data-page="scan"] .scanner { padding: 1.2rem; }
+  body[data-page="scan"] .chips { width: 100%; }
   .event-card { grid-template-columns: repeat(2, minmax(0, 1fr));
     grid-template-areas: "time department" "prompt prompt" "score decision"
       "categories categories" "status why"; gap: .65rem .8rem; padding: .8rem; }

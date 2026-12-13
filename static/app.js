@@ -60,7 +60,7 @@ function initScan() {
     const file = upload.files[0];
     fileStatus.textContent = file
       ? `${file.name} · ${(file.size / (1024 * 1024)).toFixed(2)} MB`
-      : "PDF, DOCX, text, PNG/JPEG, TIFF, BMP, WebP · max 10 MB";
+      : "PDF, DOCX, text, or image · max 10 MB";
     if (clearFile) clearFile.classList.toggle("hidden", !file);
   };
   if (upload) {

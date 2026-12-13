@@ -7,14 +7,30 @@
   <script>(function(){var t=null;try{t=localStorage.getItem("theme")}catch(e){}if(t!=="light"&&t!=="dark"){t=window.matchMedia&&window.matchMedia("(prefers-color-scheme: light)").matches?"light":"dark"}document.documentElement.dataset.theme=t})();</script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700&family=DM+Sans:wght@400;500;600&display=swap">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:wght@400;500;600&family=DM+Sans:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&family=Outfit:wght@500;600;700&display=swap">
   <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
   {% block head_scripts %}{% endblock %}
   <script defer src="{{ url_for('static', filename='app.js') }}"></script>
 </head>
 <body data-page="{% block page %}{% endblock %}">
   <header class="topbar">
-    <a class="brand" href="{{ url_for('index') }}"><span class="dot"></span>PromptGuard</a>
+    <a class="brand" href="{{ url_for('index') }}" aria-label="PromptGuard home">
+      <svg class="brand-mark" viewBox="0 0 32 32" aria-hidden="true">
+        <defs>
+          <linearGradient id="brand-gradient" x1="4" y1="4" x2="28" y2="28" gradientUnits="userSpaceOnUse">
+            <stop stop-color="var(--accent)"/>
+            <stop offset="1" stop-color="var(--accent-bright)"/>
+          </linearGradient>
+        </defs>
+        <rect class="brand-mark-bg" x="1" y="1" width="30" height="30" rx="9" fill="url(#brand-gradient)"/>
+        <path d="M16 5 24 8.5v6.8c0 5.2-3 9-8 11.7-5-2.7-8-6.5-8-11.7V8.5L16 5Z"
+              fill="none" stroke="var(--accent-ink)" stroke-width="1.55" stroke-linejoin="round"/>
+        <path d="m16 10.2 4.8 5.3-4.8 6.3-4.8-6.3 4.8-5.3Z"
+              fill="var(--accent-ink)" stroke="var(--accent-ink)" stroke-width="1.1" stroke-linejoin="round"/>
+        <circle cx="16" cy="15.5" r="1.35" fill="var(--accent)"/>
+      </svg>
+      <span>PromptGuard</span>
+    </a>
     <nav>
       <a href="{{ url_for('index') }}">Scan</a>
       {% if session.get('admin') %}
