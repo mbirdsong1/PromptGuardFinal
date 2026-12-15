@@ -10,4 +10,5 @@ tempCodeRunnerFile.py
 .venv
 .local
 local/.local/share\pstack-claude-vscode
+.archify/
 

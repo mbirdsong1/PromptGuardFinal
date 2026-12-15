@@ -60,6 +60,9 @@ File scans also report structural anomalies, including data appended after suppo
 - Application: `app.py` (routes, validation), `detector.py` (pipeline, policy), `redteam.py`
 - Data: `db.py` (SQLite)
 - Integrations: `integrations.py` (AI, VirusTotal, Slack). All outside calls happen server-side.
+- Interactive charts:
+  - [Database ERD](docs/promptguard-schema.html)
+  - [Architecture dependencies](docs/promptguard-dependencies.html)
 
 The admin dashboard's **Explain** action puts the final score first, highlights matched prompt excerpts,
 and shows each excerpt's local rule weight alongside AI and malicious-URL score contributions. Only short
