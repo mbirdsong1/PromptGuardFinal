@@ -1,0 +1,277 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "meta": {
+    "title": "PromptGuard module dependencies",
+    "subtitle": "Internal Python imports and external integrations",
+    "locale": "en",
+    "output": ".archify/architecture-dependencies-20261215-135604/promptguard-dependencies.html",
+    "quality_profile": "showcase",
+    "repository": {
+      "url": "https://github.com/mbirdsong1/Final",
+      "provider": "github",
+      "link_mode": "web",
+      "revision": "37906128760f3beeb5423e6b58cf084a9e6defa2"
+    },
+    "views": [
+      {
+        "id": "runtime",
+        "label": "Runtime modules",
+        "focus": ["flask_app", "detector", "db", "integrations"],
+        "note": "The Flask app owns routes and coordinates the detection pipeline."
+      },
+      {
+        "id": "detection",
+        "label": "Detection pipeline",
+        "focus": ["detector", "secret_scanner", "file_scanner", "db", "integrations"],
+        "note": "Detection combines database policy, local scanning, and integrations."
+      },
+      {
+        "id": "external",
+        "label": "External services",
+        "focus": ["integrations", "ai_services", "virustotal", "slack", "mothership"],
+        "note": "All outside calls are isolated behind integrations.py."
+      }
+    ]
+  },
+  "layout": {
+    "mode": "auto"
+  },
+  "components": [
+    {
+      "id": "flask_app",
+      "type": "backend",
+      "label": "app.py",
+      "sublabel": "Flask routes and orchestration",
+      "tag": "Application",
+      "sources": [
+        {"path": "app.py", "line": 20, "end_line": 26},
+        {"path": "app.py", "line": 228, "end_line": 294},
+        {"path": "app.py", "line": 350, "end_line": 400}
+      ]
+    },
+    {
+      "id": "detector",
+      "type": "security",
+      "label": "detector.py",
+      "sublabel": "Detection pipeline and policy",
+      "tag": "Core",
+      "sources": [
+        {"path": "detector.py", "line": 2, "end_line": 4},
+        {"path": "detector.py", "line": 79, "end_line": 143},
+        {"path": "detector.py", "line": 212, "end_line": 231}
+      ]
+    },
+    {
+      "id": "db",
+      "type": "database",
+      "label": "db.py",
+      "sublabel": "SQLite storage",
+      "tag": "Data",
+      "sources": [
+        {"path": "db.py", "line": 56, "end_line": 104},
+        {"path": "db.py", "line": 109, "end_line": 163},
+        {"path": "db.py", "line": 198, "end_line": 229}
+      ]
+    },
+    {
+      "id": "integrations",
+      "type": "backend",
+      "label": "integrations.py",
+      "sublabel": "AI and network integrations",
+      "tag": "Adapters",
+      "sources": [
+        {"path": "integrations.py", "line": 215, "end_line": 232},
+        {"path": "integrations.py", "line": 277, "end_line": 336}
+      ]
+    },
+    {
+      "id": "file_scanner",
+      "type": "backend",
+      "label": "file_scanner.py",
+      "sublabel": "PDF, DOCX, and image text",
+      "tag": "Scanner",
+      "sources": [
+        {"path": "file_scanner.py", "line": 9, "end_line": 16},
+        {"path": "file_scanner.py", "line": 18, "end_line": 29}
+      ]
+    },
+    {
+      "id": "secret_scanner",
+      "type": "security",
+      "label": "secret_scanner.py",
+      "sublabel": "Configured and formatted secrets",
+      "tag": "Scanner",
+      "sources": [
+        {"path": "secret_scanner.py", "line": 7, "end_line": 8},
+        {"path": "secret_scanner.py", "line": 10, "end_line": 29}
+      ]
+    },
+    {
+      "id": "ratelimit",
+      "type": "security",
+      "label": "ratelimit.py",
+      "sublabel": "In-memory request limits",
+      "tag": "Security",
+      "sources": [
+        {"path": "ratelimit.py", "line": 8, "end_line": 35},
+        {"path": "ratelimit.py", "line": 58, "end_line": 79}
+      ]
+    },
+    {
+      "id": "redteam",
+      "type": "security",
+      "label": "redteam.py",
+      "sublabel": "Attack and control test runs",
+      "tag": "Testing",
+      "sources": [
+        {"path": "redteam.py", "line": 5, "end_line": 8},
+        {"path": "redteam.py", "line": 42, "end_line": 54}
+      ]
+    },
+    {
+      "id": "config",
+      "type": "security",
+      "label": "config.py",
+      "sublabel": "Environment settings",
+      "tag": "Configuration",
+      "sources": [
+        {"path": "config.py", "line": 1, "end_line": 11},
+        {"path": "config.py", "line": 20, "end_line": 47}
+      ]
+    },
+    {
+      "id": "sqlite",
+      "type": "database",
+      "label": "SQLite",
+      "sublabel": "gateway.db",
+      "tag": "External store",
+      "sources": [
+        {"path": "db.py", "line": 38, "end_line": 50},
+        {"path": "db.py", "line": 56, "end_line": 92}
+      ]
+    },
+    {
+      "id": "ai_services",
+      "type": "cloud",
+      "label": "AI model providers",
+      "sublabel": "OpenAI / LM Studio / local",
+      "tag": "Optional",
+      "sources": [
+        {"path": "integrations.py", "line": 69, "end_line": 142},
+        {"path": "integrations.py", "line": 215, "end_line": 232},
+        {"path": "integrations.py", "line": 277, "end_line": 310}
+      ]
+    },
+    {
+      "id": "mothership",
+      "type": "cloud",
+      "label": "Course server",
+      "sublabel": "Mothership key exchange",
+      "tag": "Optional",
+      "sources": [
+        {"path": "integrations.py", "line": 33, "end_line": 67},
+        {"path": "integrations.py", "line": 69, "end_line": 80}
+      ]
+    },
+    {
+      "id": "virustotal",
+      "type": "external",
+      "label": "VirusTotal",
+      "sublabel": "URL reputation",
+      "tag": "Optional",
+      "sources": [
+        {"path": "integrations.py", "line": 313, "end_line": 330},
+        {"path": "detector.py", "line": 100, "end_line": 130}
+      ]
+    },
+    {
+      "id": "slack",
+      "type": "messagebus",
+      "label": "Slack",
+      "sublabel": "Incoming webhook",
+      "tag": "Optional",
+      "sources": [
+        {"path": "integrations.py", "line": 332, "end_line": 339},
+        {"path": "app.py", "line": 228, "end_line": 294}
+      ]
+    }
+  ],
+  "boundaries": [
+    {
+      "kind": "region",
+      "label": "PromptGuard Python application",
+      "wraps": [
+        "flask_app",
+        "detector",
+        "db",
+        "integrations",
+        "file_scanner",
+        "secret_scanner",
+        "ratelimit",
+        "redteam",
+        "config"
+      ]
+    },
+    {
+      "kind": "security-group",
+      "label": "Local persistence",
+      "wraps": ["sqlite"]
+    }
+  ],
+  "connections": [
+    {"id": "app-config", "from": "flask_app", "to": "config", "label": "imports settings"},
+    {"id": "app-db", "from": "flask_app", "to": "db", "label": "reads and writes"},
+    {"id": "app-detector", "from": "flask_app", "to": "detector", "label": "scans"},
+    {"id": "app-files", "from": "flask_app", "to": "file_scanner", "label": "extracts uploads"},
+    {"id": "app-integrations", "from": "flask_app", "to": "integrations", "label": "chat and integrations"},
+    {"id": "app-redteam", "from": "flask_app", "to": "redteam", "label": "runs tests"},
+    {"id": "app-ratelimit", "from": "flask_app", "to": "ratelimit", "label": "limits requests"},
+    {"id": "detector-db", "from": "detector", "to": "db", "label": "policy and audit"},
+    {"id": "detector-integrations", "from": "detector", "to": "integrations", "label": "AI and URL checks"},
+    {"id": "detector-secret", "from": "detector", "to": "secret_scanner", "label": "output secret scan"},
+    {"id": "secret-config", "from": "secret_scanner", "to": "config", "label": "configured secrets"},
+    {"id": "secret-integrations", "from": "secret_scanner", "to": "integrations", "label": "integration context"},
+    {"id": "file-config", "from": "file_scanner", "to": "config", "label": "scan limits"},
+    {"id": "redteam-detector", "from": "redteam", "to": "detector", "label": "protected verdict"},
+    {"id": "redteam-db", "from": "redteam", "to": "db", "label": "stores outcomes"},
+    {"id": "redteam-integrations", "from": "redteam", "to": "integrations", "label": "unprotected bot"},
+    {"id": "db-config", "from": "db", "to": "config", "label": "database path"},
+    {"id": "db-sqlite", "from": "db", "to": "sqlite", "label": "sqlite3 I/O", "variant": "dashed"},
+    {"id": "integrations-config", "from": "integrations", "to": "config", "label": "provider settings"},
+    {"id": "integrations-ai", "from": "integrations", "to": "ai_services", "label": "chat and classify", "variant": "dashed"},
+    {"id": "integrations-mothership", "from": "integrations", "to": "mothership", "label": "exchange API key", "variant": "dashed"},
+    {"id": "integrations-virus", "from": "integrations", "to": "virustotal", "label": "URL reputation", "variant": "dashed"},
+    {"id": "integrations-slack", "from": "integrations", "to": "slack", "label": "block alert", "variant": "dashed"},
+    {"id": "ratelimit-config", "from": "ratelimit", "to": "config", "label": "limits"}
+  ],
+  "cards": [
+    {
+      "dot": "cyan",
+      "title": "Core dependencies",
+      "items": [
+        "app.py is the composition root.",
+        "detector.py coordinates local rules, database policy, secret scanning, AI classification, and URL reputation.",
+        "db.py is the only module that owns SQLite access."
+      ]
+    },
+    {
+      "dot": "amber",
+      "title": "Optional integrations",
+      "items": [
+        "All provider and webhook calls are server-side.",
+        "AI, VirusTotal, Slack, and Mothership failures can degrade gracefully.",
+        "LM Studio and local OpenAI-compatible servers are alternate model routes."
+      ]
+    },
+    {
+      "dot": "emerald",
+      "title": "Local components",
+      "items": [
+        "ratelimit.py keeps counters in process memory.",
+        "file_scanner.py extracts text before detector.py applies policy.",
+        "redteam.py compares protected and unprotected outcomes."
+      ]
+    }
+  ]
+}

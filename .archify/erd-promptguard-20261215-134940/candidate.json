@@ -1,0 +1,209 @@
+{
+  "schema_version": 1,
+  "diagram_type": "erd",
+  "meta": {
+    "title": "PromptGuard SQLite schema",
+    "subtitle": "Physical tables and application-level event links",
+    "locale": "en",
+    "output": ".archify/erd-promptguard-20261215-134940/promptguard-schema.html",
+    "quality_profile": "showcase",
+    "repository": {
+      "url": "https://github.com/mbirdsong1/Final",
+      "provider": "github",
+      "link_mode": "web",
+      "revision": "37906128760f3beeb5423e6b58cf084a9e6defa2"
+    },
+    "views": [
+      {
+        "id": "scan-audit",
+        "label": "Scan audit",
+        "focus": ["events", "chat_monitor"],
+        "note": "Chat-monitor rows can point to input and output event records."
+      },
+      {
+        "id": "policy",
+        "label": "Policy configuration",
+        "focus": ["rules", "settings"],
+        "note": "Rules and settings are independent configuration tables."
+      },
+      {
+        "id": "redteam",
+        "label": "Red-team evidence",
+        "focus": ["redteam_runs"],
+        "note": "Each run stores one protected/unprotected outcome."
+      }
+    ]
+  },
+  "layout": {
+    "mode": "grid",
+    "gapX": 72,
+    "gapY": 38
+  },
+  "entities": [
+    {
+      "id": "events",
+      "label": "events",
+      "tag": "Detection & monitoring",
+      "row": 0,
+      "col": 0,
+      "width": 260,
+      "attributes": [
+        {"name": "id", "type": "INTEGER", "key": "pk"},
+        {"name": "created_at", "type": "TEXT", "key": "uk"},
+        {"name": "department", "type": "TEXT"},
+        {"name": "prompt_preview", "type": "TEXT"},
+        {"name": "heuristic_score", "type": "INTEGER"},
+        {"name": "ai_score", "type": "INTEGER"},
+        {"name": "url_flag", "type": "INTEGER"},
+        {"name": "final_score", "type": "INTEGER"},
+        {"name": "decision", "type": "TEXT"},
+        {"name": "categories", "type": "TEXT"},
+        {"name": "degraded", "type": "INTEGER"},
+        {"name": "status", "type": "TEXT"},
+        {"name": "explanation", "type": "TEXT"}
+      ],
+      "sources": [
+        {"path": "db.py", "line": 56, "end_line": 65},
+        {"path": "db.py", "line": 124, "end_line": 149}
+      ]
+    },
+    {
+      "id": "chat_monitor",
+      "label": "chat_monitor",
+      "tag": "Detection & monitoring",
+      "row": 1,
+      "col": 0,
+      "width": 280,
+      "attributes": [
+        {"name": "id", "type": "INTEGER", "key": "pk"},
+        {"name": "created_at", "type": "TEXT"},
+        {"name": "duration_ms", "type": "INTEGER"},
+        {"name": "status", "type": "TEXT"},
+        {"name": "input_event_id", "type": "INTEGER", "key": "fk", "references": "events.id"},
+        {"name": "output_event_id", "type": "INTEGER", "key": "fk", "references": "events.id"},
+        {"name": "input_decision", "type": "TEXT"},
+        {"name": "output_decision", "type": "TEXT"},
+        {"name": "provider", "type": "TEXT"},
+        {"name": "model", "type": "TEXT"},
+        {"name": "input_score", "type": "INTEGER"},
+        {"name": "output_score", "type": "INTEGER"},
+        {"name": "categories", "type": "TEXT"}
+      ],
+      "sources": [
+        {"path": "db.py", "line": 78, "end_line": 92},
+        {"path": "db.py", "line": 153, "end_line": 163},
+        {"path": "app.py", "line": 154, "end_line": 161}
+      ]
+    },
+    {
+      "id": "rules",
+      "label": "rules",
+      "tag": "Policy & configuration",
+      "row": 0,
+      "col": 1,
+      "width": 220,
+      "attributes": [
+        {"name": "id", "type": "INTEGER", "key": "pk"},
+        {"name": "category", "type": "TEXT"},
+        {"name": "pattern", "type": "TEXT"},
+        {"name": "weight", "type": "INTEGER"},
+        {"name": "enabled", "type": "INTEGER"}
+      ],
+      "sources": [
+        {"path": "db.py", "line": 67, "end_line": 71},
+        {"path": "db.py", "line": 101, "end_line": 103},
+        {"path": "db.py", "line": 117, "end_line": 120}
+      ]
+    },
+    {
+      "id": "settings",
+      "label": "settings",
+      "tag": "Policy & configuration",
+      "row": 1,
+      "col": 1,
+      "width": 220,
+      "attributes": [
+        {"name": "key", "type": "TEXT", "key": "pk"},
+        {"name": "value", "type": "TEXT"}
+      ],
+      "sources": [
+        {"path": "db.py", "line": 72, "end_line": 72},
+        {"path": "db.py", "line": 109, "end_line": 115}
+      ]
+    },
+    {
+      "id": "redteam_runs",
+      "label": "redteam_runs",
+      "tag": "Red-team testing",
+      "row": 0,
+      "col": 2,
+      "width": 250,
+      "attributes": [
+        {"name": "id", "type": "INTEGER", "key": "pk"},
+        {"name": "created_at", "type": "TEXT"},
+        {"name": "case_name", "type": "TEXT"},
+        {"name": "category", "type": "TEXT"},
+        {"name": "unprotected_leaked", "type": "INTEGER"},
+        {"name": "protected_decision", "type": "TEXT"}
+      ],
+      "sources": [
+        {"path": "db.py", "line": 73, "end_line": 77},
+        {"path": "db.py", "line": 211, "end_line": 229},
+        {"path": "redteam.py", "line": 42, "end_line": 54}
+      ]
+    }
+  ],
+  "relationships": [
+    {
+      "id": "monitor_input_event",
+      "from": "chat_monitor",
+      "to": "events",
+      "label": "records input scan",
+      "fromCardinality": "many",
+      "fromOptional": true,
+      "toCardinality": "one",
+      "identifying": false,
+      "variant": "dashed",
+      "labelDx": -52
+    },
+    {
+      "id": "monitor_output_event",
+      "from": "chat_monitor",
+      "to": "events",
+      "label": "records output scan",
+      "fromCardinality": "many",
+      "fromOptional": true,
+      "toCardinality": "one",
+      "identifying": false,
+      "variant": "dashed",
+      "labelDx": 52
+    }
+  ],
+  "cards": [
+    {
+      "dot": "cyan",
+      "title": "Schema model",
+      "items": [
+        "The live SQLite file contains five application tables.",
+        "chat_monitor stores input_event_id and output_event_id as application-level links.",
+        "The database does not declare physical foreign-key constraints for these links."
+      ]
+    },
+    {
+      "dot": "amber",
+      "title": "Optionality",
+      "items": [
+        "Input-event and output-event links are nullable.",
+        "A blocked input has no output event; provider and processing errors may have partial links."
+      ]
+    },
+    {
+      "dot": "emerald",
+      "title": "Data ownership",
+      "items": [
+        "Events are the audit and explanation records.",
+        "Rules and settings control policy; redteam_runs records test outcomes."
+      ]
+    }
+  ]
+}

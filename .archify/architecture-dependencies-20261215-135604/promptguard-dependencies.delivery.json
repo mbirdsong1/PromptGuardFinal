@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "receiptId": "fe0cf253-277f-4917-abe6-b4517a4467bf",
+  "status": "current",
+  "command": "deliver",
+  "type": "architecture",
+  "input": "C:\\Users\\maxbi\\OneDrive\\Desktop\\python\\extra\\Final\\.archify\\architecture-dependencies-20261215-135604\\candidate.json",
+  "output": "C:\\Users\\maxbi\\OneDrive\\Desktop\\python\\extra\\Final\\.archify\\architecture-dependencies-20261215-135604\\promptguard-dependencies.html",
+  "specification": {
+    "sha256": "fab65af9ea7d8fcba389ffbd56605fc0a6488670e79bd81a14198e641d497940",
+    "bytes": 10081
+  },
+  "artifact": {
+    "sha256": "2184ac6b58b143ba13b32ab3f3963035236affeae26aea5a0d1ff6f90d546b06",
+    "bytes": 988010
+  }
+}

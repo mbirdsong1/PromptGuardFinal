@@ -1,0 +1,1606 @@
+{
+  "schemaVersion": 1,
+  "ok": true,
+  "command": "finalize",
+  "status": "pass",
+  "type": "architecture",
+  "quality": "showcase",
+  "startedAt": "2026-12-15T19:57:57.276Z",
+  "specification": {
+    "path": "C:\\Users\\maxbi\\OneDrive\\Desktop\\python\\extra\\Final\\.archify\\architecture-dependencies-20261215-135604\\candidate.json",
+    "sha256": "fab65af9ea7d8fcba389ffbd56605fc0a6488670e79bd81a14198e641d497940",
+    "bytes": 10081
+  },
+  "artifact": {
+    "path": "C:\\Users\\maxbi\\OneDrive\\Desktop\\python\\extra\\Final\\.archify\\architecture-dependencies-20261215-135604\\promptguard-dependencies.html",
+    "sha256": "2184ac6b58b143ba13b32ab3f3963035236affeae26aea5a0d1ff6f90d546b06",
+    "bytes": 988010
+  },
+  "stages": {
+    "validate": {
+      "status": "pass",
+      "exitCode": 0,
+      "durationMs": null,
+      "execution": "embedded-in-deliver",
+      "command": [
+        "C:\\Program Files\\nodejs\\node.exe",
+        "C:\\Users\\maxbi\\.agents\\skills\\archify\\bin\\archify.mjs",
+        "deliver",
+        "architecture",
+        "C:\\Users\\maxbi\\OneDrive\\Desktop\\python\\extra\\Final\\.archify\\architecture-dependencies-20261215-135604\\candidate.json",
+        "C:\\Users\\maxbi\\OneDrive\\Desktop\\python\\extra\\Final\\.archify\\architecture-dependencies-20261215-135604\\promptguard-dependencies.html",
+        "--quality",
+        "showcase",
+        "--repo-root",
+        "C:\\Users\\maxbi\\OneDrive\\Desktop\\python\\extra\\Final",
+        "--json"
+      ],
+      "receipt": {
+        "schemaVersion": 1,
+        "ok": true,
+        "command": "validate",
+        "specification": {
+          "sha256": "fab65af9ea7d8fcba389ffbd56605fc0a6488670e79bd81a14198e641d497940",
+          "bytes": 10081
+        },
+        "validation": {
+          "checksPassed": 9,
+          "checkCount": 9,
+          "compositionProfile": "showcase",
+          "compositionStatus": "pass",
+          "errors": 0,
+          "warnings": 0
+        }
+      }
+    },
+    "deliver": {
+      "status": "pass",
+      "exitCode": 0,
+      "durationMs": 121129,
+      "command": [
+        "C:\\Program Files\\nodejs\\node.exe",
+        "C:\\Users\\maxbi\\.agents\\skills\\archify\\bin\\archify.mjs",
+        "deliver",
+        "architecture",
+        "C:\\Users\\maxbi\\OneDrive\\Desktop\\python\\extra\\Final\\.archify\\architecture-dependencies-20261215-135604\\candidate.json",
+        "C:\\Users\\maxbi\\OneDrive\\Desktop\\python\\extra\\Final\\.archify\\architecture-dependencies-20261215-135604\\promptguard-dependencies.html",
+        "--quality",
+        "showcase",
+        "--repo-root",
+        "C:\\Users\\maxbi\\OneDrive\\Desktop\\python\\extra\\Final",
+        "--json"
+      ],
+      "receipt": {
+        "schemaVersion": 1,
+        "receiptId": "fe0cf253-277f-4917-abe6-b4517a4467bf",
+        "ok": true,
+        "command": "deliver",
+        "type": "architecture",
+        "input": "C:\\Users\\maxbi\\OneDrive\\Desktop\\python\\extra\\Final\\.archify\\architecture-dependencies-20261215-135604\\candidate.json",
+        "output": "C:\\Users\\maxbi\\OneDrive\\Desktop\\python\\extra\\Final\\.archify\\architecture-dependencies-20261215-135604\\promptguard-dependencies.html",
+        "specification": {
+          "sha256": "fab65af9ea7d8fcba389ffbd56605fc0a6488670e79bd81a14198e641d497940",
+          "bytes": 10081
+        },
+        "artifact": {
+          "sha256": "2184ac6b58b143ba13b32ab3f3963035236affeae26aea5a0d1ff6f90d546b06",
+          "bytes": 988010
+        },
+        "validation": {
+          "checksPassed": 9,
+          "checkCount": 9,
+          "compositionProfile": "showcase",
+          "compositionStatus": "pass",
+          "errors": 0,
+          "warnings": 0
+        },
+        "evidence": {
+          "verified": true,
+          "repository": "https://github.com/mbirdsong1/Final",
+          "revision": "37906128760f3beeb5423e6b58cf084a9e6defa2",
+          "references": 32
+        },
+        "update": {
+          "status": "unavailable",
+          "installedVersion": null,
+          "availableVersion": null,
+          "releaseNotes": null,
+          "checkedAt": null,
+          "source": null,
+          "noticeRequired": false,
+          "noticeText": null,
+          "reason": "disabled"
+        }
+      }
+    },
+    "check": {
+      "status": "pass",
+      "exitCode": 0,
+      "durationMs": 877,
+      "command": [
+        "C:\\Program Files\\nodejs\\node.exe",
+        "C:\\Users\\maxbi\\.agents\\skills\\archify\\bin\\archify.mjs",
+        "check",
+        "C:\\Users\\maxbi\\OneDrive\\Desktop\\python\\extra\\Final\\.archify\\architecture-dependencies-20261215-135604\\promptguard-dependencies.html",
+        "--require-provenance"
+      ],
+      "receipt": {
+        "ok": true,
+        "file": "C:\\Users\\maxbi\\OneDrive\\Desktop\\python\\extra\\Final\\.archify\\architecture-dependencies-20261215-135604\\promptguard-dependencies.html",
+        "artifact": {
+          "sha256": "2184ac6b58b143ba13b32ab3f3963035236affeae26aea5a0d1ff6f90d546b06",
+          "bytes": 988010
+        },
+        "checks": [
+          {
+            "name": "single_svg",
+            "ok": true,
+            "details": [
+              "found 1 <svg> block(s)"
+            ]
+          },
+          {
+            "name": "finite_svg",
+            "ok": true,
+            "details": []
+          },
+          {
+            "name": "orthogonal_arrows",
+            "ok": true,
+            "details": []
+          },
+          {
+            "name": "label_route_clearance",
+            "ok": true,
+            "details": []
+          },
+          {
+            "name": "relationship_crossings",
+            "ok": true,
+            "details": []
+          },
+          {
+            "name": "relationship_corridors",
+            "ok": true,
+            "details": []
+          },
+          {
+            "name": "container_border_runs",
+            "ok": true,
+            "details": []
+          },
+          {
+            "name": "route_rhythm",
+            "ok": true,
+            "details": []
+          },
+          {
+            "name": "legend_clearance",
+            "ok": true,
+            "details": []
+          }
+        ],
+        "composition": {
+          "schemaVersion": 1,
+          "profile": "showcase",
+          "status": "pass",
+          "summary": {
+            "errors": 0,
+            "warnings": 0
+          },
+          "metrics": {
+            "properCrossings": 0,
+            "resolvedCrossovers": 21,
+            "ambiguousCorridors": 0,
+            "arrowheadCollisions": 0,
+            "containerBorderRuns": 0,
+            "labelRouteClearanceIssues": 0,
+            "labelCanvasOverflowIssues": 0,
+            "minLabelRouteClearance": 6,
+            "desktopReadabilityIssues": 0,
+            "viewportHeightIssues": 0,
+            "minProjectedNodeTextPx": 7.609090909090909,
+            "maxBends": 4,
+            "routesOverSuggestedBends": 3,
+            "maxStretch": 1.252,
+            "routesOverSuggestedStretch": 0,
+            "minSegmentPx": 13,
+            "minInteriorSegmentPx": 63,
+            "shortSegmentCount": 1,
+            "shortEndpointSegmentCount": 1,
+            "shortInteriorSegmentCount": 0,
+            "microSegmentCount": 0
+          },
+          "suggestedLimits": {
+            "bendsPerRelationship": 2,
+            "stretch": 1.35,
+            "segmentPx": 16,
+            "microSegmentPx": 8
+          },
+          "routeReview": {
+            "crossings": [
+              {
+                "left": {
+                  "id": "app-config",
+                  "from": "flask_app",
+                  "to": "config",
+                  "label": "imports settings",
+                  "collectionIndex": 0,
+                  "artifactIndex": 1
+                },
+                "right": {
+                  "id": "secret-config",
+                  "from": "secret_scanner",
+                  "to": "config",
+                  "label": "configured secrets",
+                  "collectionIndex": 10,
+                  "artifactIndex": 11
+                },
+                "point": [
+                  739,
+                  916.077794898144
+                ],
+                "sharedNode": "config"
+              },
+              {
+                "left": {
+                  "id": "app-config",
+                  "from": "flask_app",
+                  "to": "config",
+                  "label": "imports settings",
+                  "collectionIndex": 0,
+                  "artifactIndex": 1
+                },
+                "right": {
+                  "id": "integrations-ai",
+                  "from": "integrations",
+                  "to": "ai_services",
+                  "label": "chat and classify",
+                  "collectionIndex": 19,
+                  "artifactIndex": 20
+                },
+                "point": [
+                  739,
+                  1043
+                ]
+              },
+              {
+                "left": {
+                  "id": "app-config",
+                  "from": "flask_app",
+                  "to": "config",
+                  "label": "imports settings",
+                  "collectionIndex": 0,
+                  "artifactIndex": 1
+                },
+                "right": {
+                  "id": "integrations-mothership",
+                  "from": "integrations",
+                  "to": "mothership",
+                  "label": "exchange API key",
+                  "collectionIndex": 20,
+                  "artifactIndex": 21
+                },
+                "point": [
+                  739,
+                  946
+                ]
+              },
+              {
+                "left": {
+                  "id": "app-config",
+                  "from": "flask_app",
+                  "to": "config",
+                  "label": "imports settings",
+                  "collectionIndex": 0,
+                  "artifactIndex": 1
+                },
+                "right": {
+                  "id": "integrations-virus",
+                  "from": "integrations",
+                  "to": "virustotal",
+                  "label": "URL reputation",
+                  "collectionIndex": 21,
+                  "artifactIndex": 22
+                },
+                "point": [
+                  739,
+                  954
+                ]
+              },
+              {
+                "left": {
+                  "id": "app-config",
+                  "from": "flask_app",
+                  "to": "config",
+                  "label": "imports settings",
+                  "collectionIndex": 0,
+                  "artifactIndex": 1
+                },
+                "right": {
+                  "id": "integrations-slack",
+                  "from": "integrations",
+                  "to": "slack",
+                  "label": "block alert",
+                  "collectionIndex": 22,
+                  "artifactIndex": 23
+                },
+                "point": [
+                  739,
+                  839.3431457505076
+                ]
+              },
+              {
+                "left": {
+                  "id": "app-db",
+                  "from": "flask_app",
+                  "to": "db",
+                  "label": "reads and writes",
+                  "collectionIndex": 1,
+                  "artifactIndex": 2
+                },
+                "right": {
+                  "id": "ratelimit-config",
+                  "from": "ratelimit",
+                  "to": "config",
+                  "label": "limits",
+                  "collectionIndex": 23,
+                  "artifactIndex": 24
+                },
+                "point": [
+                  324,
+                  876
+                ]
+              },
+              {
+                "left": {
+                  "id": "app-files",
+                  "from": "flask_app",
+                  "to": "file_scanner",
+                  "label": "extracts uploads",
+                  "collectionIndex": 3,
+                  "artifactIndex": 4
+                },
+                "right": {
+                  "id": "db-sqlite",
+                  "from": "db",
+                  "to": "sqlite",
+                  "label": "sqlite3 I/O",
+                  "collectionIndex": 17,
+                  "artifactIndex": 18
+                },
+                "point": [
+                  274.475,
+                  462
+                ]
+              },
+              {
+                "left": {
+                  "id": "app-integrations",
+                  "from": "flask_app",
+                  "to": "integrations",
+                  "label": "chat and integrations",
+                  "collectionIndex": 4,
+                  "artifactIndex": 5
+                },
+                "right": {
+                  "id": "detector-db",
+                  "from": "detector",
+                  "to": "db",
+                  "label": "policy and audit",
+                  "collectionIndex": 7,
+                  "artifactIndex": 8
+                },
+                "point": [
+                  511,
+                  736
+                ]
+              },
+              {
+                "left": {
+                  "id": "app-integrations",
+                  "from": "flask_app",
+                  "to": "integrations",
+                  "label": "chat and integrations",
+                  "collectionIndex": 4,
+                  "artifactIndex": 5
+                },
+                "right": {
+                  "id": "detector-integrations",
+                  "from": "detector",
+                  "to": "integrations",
+                  "label": "AI and URL checks",
+                  "collectionIndex": 8,
+                  "artifactIndex": 9
+                },
+                "point": [
+                  511,
+                  756
+                ],
+                "sharedNode": "integrations"
+              },
+              {
+                "left": {
+                  "id": "app-integrations",
+                  "from": "flask_app",
+                  "to": "integrations",
+                  "label": "chat and integrations",
+                  "collectionIndex": 4,
+                  "artifactIndex": 5
+                },
+                "right": {
+                  "id": "redteam-db",
+                  "from": "redteam",
+                  "to": "db",
+                  "label": "stores outcomes",
+                  "collectionIndex": 14,
+                  "artifactIndex": 15
+                },
+                "point": [
+                  511,
+                  668
+                ]
+              },
+              {
+                "left": {
+                  "id": "app-integrations",
+                  "from": "flask_app",
+                  "to": "integrations",
+                  "label": "chat and integrations",
+                  "collectionIndex": 4,
+                  "artifactIndex": 5
+                },
+                "right": {
+                  "id": "redteam-integrations",
+                  "from": "redteam",
+                  "to": "integrations",
+                  "label": "unprotected bot",
+                  "collectionIndex": 15,
+                  "artifactIndex": 16
+                },
+                "point": [
+                  511,
+                  617.2020410288673
+                ],
+                "sharedNode": "integrations"
+              },
+              {
+                "left": {
+                  "id": "detector-db",
+                  "from": "detector",
+                  "to": "db",
+                  "label": "policy and audit",
+                  "collectionIndex": 7,
+                  "artifactIndex": 8
+                },
+                "right": {
+                  "id": "redteam-integrations",
+                  "from": "redteam",
+                  "to": "integrations",
+                  "label": "unprotected bot",
+                  "collectionIndex": 15,
+                  "artifactIndex": 16
+                },
+                "point": [
+                  508,
+                  736
+                ]
+              },
+              {
+                "left": {
+                  "id": "detector-integrations",
+                  "from": "detector",
+                  "to": "integrations",
+                  "label": "AI and URL checks",
+                  "collectionIndex": 8,
+                  "artifactIndex": 9
+                },
+                "right": {
+                  "id": "redteam-integrations",
+                  "from": "redteam",
+                  "to": "integrations",
+                  "label": "unprotected bot",
+                  "collectionIndex": 15,
+                  "artifactIndex": 16
+                },
+                "point": [
+                  508,
+                  756
+                ],
+                "sharedNode": "integrations"
+              },
+              {
+                "left": {
+                  "id": "secret-config",
+                  "from": "secret_scanner",
+                  "to": "config",
+                  "label": "configured secrets",
+                  "collectionIndex": 10,
+                  "artifactIndex": 11
+                },
+                "right": {
+                  "id": "integrations-ai",
+                  "from": "integrations",
+                  "to": "ai_services",
+                  "label": "chat and classify",
+                  "collectionIndex": 19,
+                  "artifactIndex": 20
+                },
+                "point": [
+                  745.5,
+                  1043
+                ]
+              },
+              {
+                "left": {
+                  "id": "secret-config",
+                  "from": "secret_scanner",
+                  "to": "config",
+                  "label": "configured secrets",
+                  "collectionIndex": 10,
+                  "artifactIndex": 11
+                },
+                "right": {
+                  "id": "integrations-mothership",
+                  "from": "integrations",
+                  "to": "mothership",
+                  "label": "exchange API key",
+                  "collectionIndex": 20,
+                  "artifactIndex": 21
+                },
+                "point": [
+                  745.5,
+                  946
+                ]
+              },
+              {
+                "left": {
+                  "id": "secret-config",
+                  "from": "secret_scanner",
+                  "to": "config",
+                  "label": "configured secrets",
+                  "collectionIndex": 10,
+                  "artifactIndex": 11
+                },
+                "right": {
+                  "id": "integrations-virus",
+                  "from": "integrations",
+                  "to": "virustotal",
+                  "label": "URL reputation",
+                  "collectionIndex": 21,
+                  "artifactIndex": 22
+                },
+                "point": [
+                  745.5,
+                  954
+                ]
+              },
+              {
+                "left": {
+                  "id": "secret-config",
+                  "from": "secret_scanner",
+                  "to": "config",
+                  "label": "configured secrets",
+                  "collectionIndex": 10,
+                  "artifactIndex": 11
+                },
+                "right": {
+                  "id": "integrations-slack",
+                  "from": "integrations",
+                  "to": "slack",
+                  "label": "block alert",
+                  "collectionIndex": 22,
+                  "artifactIndex": 23
+                },
+                "point": [
+                  738,
+                  916.0080666151704
+                ]
+              },
+              {
+                "left": {
+                  "id": "redteam-db",
+                  "from": "redteam",
+                  "to": "db",
+                  "label": "stores outcomes",
+                  "collectionIndex": 14,
+                  "artifactIndex": 15
+                },
+                "right": {
+                  "id": "redteam-integrations",
+                  "from": "redteam",
+                  "to": "integrations",
+                  "label": "unprotected bot",
+                  "collectionIndex": 15,
+                  "artifactIndex": 16
+                },
+                "point": [
+                  508,
+                  668
+                ],
+                "sharedNode": "redteam"
+              },
+              {
+                "left": {
+                  "id": "db-sqlite",
+                  "from": "db",
+                  "to": "sqlite",
+                  "label": "sqlite3 I/O",
+                  "collectionIndex": 17,
+                  "artifactIndex": 18
+                },
+                "right": {
+                  "id": "ratelimit-config",
+                  "from": "ratelimit",
+                  "to": "config",
+                  "label": "limits",
+                  "collectionIndex": 23,
+                  "artifactIndex": 24
+                },
+                "point": [
+                  324,
+                  890
+                ]
+              },
+              {
+                "left": {
+                  "id": "integrations-mothership",
+                  "from": "integrations",
+                  "to": "mothership",
+                  "label": "exchange API key",
+                  "collectionIndex": 20,
+                  "artifactIndex": 21
+                },
+                "right": {
+                  "id": "integrations-slack",
+                  "from": "integrations",
+                  "to": "slack",
+                  "label": "block alert",
+                  "collectionIndex": 22,
+                  "artifactIndex": 23
+                },
+                "point": [
+                  738,
+                  946
+                ],
+                "sharedNode": "integrations"
+              },
+              {
+                "left": {
+                  "id": "integrations-virus",
+                  "from": "integrations",
+                  "to": "virustotal",
+                  "label": "URL reputation",
+                  "collectionIndex": 21,
+                  "artifactIndex": 22
+                },
+                "right": {
+                  "id": "integrations-slack",
+                  "from": "integrations",
+                  "to": "slack",
+                  "label": "block alert",
+                  "collectionIndex": 22,
+                  "artifactIndex": 23
+                },
+                "point": [
+                  738,
+                  954
+                ],
+                "sharedNode": "integrations"
+              }
+            ],
+            "detours": [
+              {
+                "relationship": {
+                  "id": "app-integrations",
+                  "from": "flask_app",
+                  "to": "integrations",
+                  "label": "chat and integrations",
+                  "collectionIndex": 4,
+                  "artifactIndex": 5
+                },
+                "bends": 3,
+                "stretch": 1.074,
+                "directCorridorBlockers": [
+                  {
+                    "id": "detector",
+                    "label": "detector.py",
+                    "box": [
+                      529,
+                      720,
+                      191,
+                      72
+                    ]
+                  },
+                  {
+                    "id": "secret_scanner",
+                    "label": "secret_scanner.py",
+                    "box": [
+                      519.5,
+                      860,
+                      210,
+                      72
+                    ]
+                  },
+                  {
+                    "id": "redteam",
+                    "label": "redteam.py",
+                    "box": [
+                      532,
+                      580,
+                      185,
+                      72
+                    ]
+                  }
+                ]
+              },
+              {
+                "relationship": {
+                  "id": "integrations-mothership",
+                  "from": "integrations",
+                  "to": "mothership",
+                  "label": "exchange API key",
+                  "collectionIndex": 20,
+                  "artifactIndex": 21
+                },
+                "bends": 4,
+                "stretch": 1
+              },
+              {
+                "relationship": {
+                  "id": "integrations-virus",
+                  "from": "integrations",
+                  "to": "virustotal",
+                  "label": "URL reputation",
+                  "collectionIndex": 21,
+                  "artifactIndex": 22
+                },
+                "bends": 4,
+                "stretch": 1
+              }
+            ]
+          },
+          "leadingSpace": {
+            "measured": true,
+            "emptyTopPx": 48,
+            "emptyTopRatio": 0.037,
+            "occupiedTop": 48,
+            "viewBoxTop": 0,
+            "canvasHeight": 1300,
+            "typicalNodeHeight": 72,
+            "reviewSuggested": false
+          },
+          "desktopReadability": {
+            "budgetBasis": "legacy-930",
+            "readerContract": "declared-wide-v1",
+            "availableDiagramWidth": 930,
+            "actualBudgetPx": 930,
+            "limit": "legacy",
+            "requestedTargetPx": 7.5,
+            "requestedTargetMet": true,
+            "hardFloorPx": 6,
+            "hardFloorMet": true,
+            "minimumOwner": {
+              "kind": "boundary",
+              "id": null
+            },
+            "minimumSourceTextPx": 9,
+            "minimumProjectedTextPx": 7.609090909090909,
+            "semanticTextCount": 54
+          },
+          "issues": []
+        },
+        "provenance": "current",
+        "deliveryReceiptId": "fe0cf253-277f-4917-abe6-b4517a4467bf"
+      }
+    },
+    "browser-check": {
+      "status": "pass",
+      "exitCode": 0,
+      "durationMs": 5404,
+      "command": [
+        "C:\\Program Files\\nodejs\\node.exe",
+        "C:\\Users\\maxbi\\.agents\\skills\\archify\\bin\\archify.mjs",
+        "browser-check",
+        "C:\\Users\\maxbi\\OneDrive\\Desktop\\python\\extra\\Final\\.archify\\architecture-dependencies-20261215-135604\\promptguard-dependencies.html",
+        "--json",
+        "--require-provenance"
+      ],
+      "execution": "in-process",
+      "receipt": {
+        "schemaVersion": 1,
+        "ok": true,
+        "command": "browser-check",
+        "evidenceKind": "automated-browser",
+        "status": "pass",
+        "visualReview": "not-requested",
+        "provenance": "current",
+        "deliveryReceiptId": "fe0cf253-277f-4917-abe6-b4517a4467bf",
+        "artifact": {
+          "path": "C:\\Users\\maxbi\\OneDrive\\Desktop\\python\\extra\\Final\\.archify\\architecture-dependencies-20261215-135604\\promptguard-dependencies.html",
+          "sha256": "2184ac6b58b143ba13b32ab3f3963035236affeae26aea5a0d1ff6f90d546b06",
+          "bytes": 988010
+        },
+        "state": {
+          "detail": "read",
+          "motion": "still"
+        },
+        "chrome": {
+          "status": "available",
+          "executable": "C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe"
+        },
+        "diagnostics": [],
+        "containment": {
+          "status": "pass",
+          "policy": "fit-or-reader-declared-readable-vertical-scroll",
+          "viewports": [
+            {
+              "width": 1440,
+              "height": 900,
+              "theme": "light",
+              "innerWidth": 1440,
+              "innerHeight": 900,
+              "scrollWidth": 1440,
+              "scrollHeight": 1252,
+              "overflowX": false,
+              "overflowY": true,
+              "verticalScrollAccepted": true,
+              "overflowDisposition": "readable-vertical-scroll",
+              "readerLayout": "adaptive",
+              "readerOverflow": "authored",
+              "readerFit": "intrinsic-height",
+              "diagramType": "architecture",
+              "qualityProfile": "showcase",
+              "primaryLabelCollisions": [],
+              "primaryLabelCheckStatus": "checked",
+              "ok": true,
+              "readerWidth": 960,
+              "diagramWidth": 917,
+              "pageComposition": {
+                "bodyPaddingPx": 12,
+                "headerPx": 78,
+                "diagramChromePx": 78,
+                "svgPx": 1084,
+                "cardsPx": 0,
+                "viewBoxHeight": 1300
+              },
+              "viewBoxWidth": 1100,
+              "minimumProjectedNodeTextPx": 7.502727272727273,
+              "minimumProjectedNonEdgeTextPx": 7.502727272727273,
+              "minimumProjectedEdgeTextPx": 8.336363636363636,
+              "minimumProjectedNodeText": "PromptGuard Python application",
+              "minimumProjectedNodeTextDetail": "boundary",
+              "minimumProjectedNodeTextOwner": {
+                "kind": "boundary",
+                "id": null
+              },
+              "minimumRequiredNodeTextPx": 6,
+              "readabilityOk": true,
+              "hasLegend": true,
+              "hasNavigationDock": true,
+              "legendDockIntersectionArea": 0,
+              "dockStageIntersectionArea": 0,
+              "dockStageGap": 10,
+              "requiredDockStageGap": 10,
+              "viewerChromeStageOk": true,
+              "viewerChromeReserve": 54,
+              "viewerChromeActive": true,
+              "viewerChromeOk": true,
+              "resolvedTheme": "light"
+            },
+            {
+              "width": 1600,
+              "height": 1000,
+              "theme": "light",
+              "innerWidth": 1600,
+              "innerHeight": 1000,
+              "scrollWidth": 1600,
+              "scrollHeight": 1318,
+              "overflowX": false,
+              "overflowY": true,
+              "verticalScrollAccepted": true,
+              "overflowDisposition": "readable-vertical-scroll",
+              "readerLayout": "adaptive",
+              "readerOverflow": "authored",
+              "readerFit": "intrinsic-height",
+              "diagramType": "architecture",
+              "qualityProfile": "showcase",
+              "primaryLabelCollisions": [],
+              "primaryLabelCheckStatus": "checked",
+              "ok": true,
+              "readerWidth": 960,
+              "diagramWidth": 917,
+              "pageComposition": {
+                "bodyPaddingPx": 64,
+                "headerPx": 86,
+                "diagramChromePx": 84,
+                "svgPx": 1084,
+                "cardsPx": 0,
+                "viewBoxHeight": 1300
+              },
+              "viewBoxWidth": 1100,
+              "minimumProjectedNodeTextPx": 7.502727272727273,
+              "minimumProjectedNonEdgeTextPx": 7.502727272727273,
+              "minimumProjectedEdgeTextPx": 8.336363636363636,
+              "minimumProjectedNodeText": "PromptGuard Python application",
+              "minimumProjectedNodeTextDetail": "boundary",
+              "minimumProjectedNodeTextOwner": {
+                "kind": "boundary",
+                "id": null
+              },
+              "minimumRequiredNodeTextPx": 6,
+              "readabilityOk": true,
+              "hasLegend": true,
+              "hasNavigationDock": true,
+              "legendDockIntersectionArea": 0,
+              "dockStageIntersectionArea": 0,
+              "dockStageGap": 10,
+              "requiredDockStageGap": 10,
+              "viewerChromeStageOk": true,
+              "viewerChromeReserve": 54,
+              "viewerChromeActive": true,
+              "viewerChromeOk": true,
+              "resolvedTheme": "light"
+            },
+            {
+              "width": 1920,
+              "height": 1080,
+              "theme": "light",
+              "innerWidth": 1920,
+              "innerHeight": 1080,
+              "scrollWidth": 1920,
+              "scrollHeight": 1318,
+              "overflowX": false,
+              "overflowY": true,
+              "verticalScrollAccepted": true,
+              "overflowDisposition": "readable-vertical-scroll",
+              "readerLayout": "adaptive",
+              "readerOverflow": "authored",
+              "readerFit": "intrinsic-height",
+              "diagramType": "architecture",
+              "qualityProfile": "showcase",
+              "primaryLabelCollisions": [],
+              "primaryLabelCheckStatus": "checked",
+              "ok": true,
+              "readerWidth": 960,
+              "diagramWidth": 917,
+              "pageComposition": {
+                "bodyPaddingPx": 64,
+                "headerPx": 86,
+                "diagramChromePx": 84,
+                "svgPx": 1084,
+                "cardsPx": 0,
+                "viewBoxHeight": 1300
+              },
+              "viewBoxWidth": 1100,
+              "minimumProjectedNodeTextPx": 7.502727272727273,
+              "minimumProjectedNonEdgeTextPx": 7.502727272727273,
+              "minimumProjectedEdgeTextPx": 8.336363636363636,
+              "minimumProjectedNodeText": "PromptGuard Python application",
+              "minimumProjectedNodeTextDetail": "boundary",
+              "minimumProjectedNodeTextOwner": {
+                "kind": "boundary",
+                "id": null
+              },
+              "minimumRequiredNodeTextPx": 6,
+              "readabilityOk": true,
+              "hasLegend": true,
+              "hasNavigationDock": true,
+              "legendDockIntersectionArea": 0,
+              "dockStageIntersectionArea": 0,
+              "dockStageGap": 10,
+              "requiredDockStageGap": 10,
+              "viewerChromeStageOk": true,
+              "viewerChromeReserve": 54,
+              "viewerChromeActive": true,
+              "viewerChromeOk": true,
+              "resolvedTheme": "light"
+            },
+            {
+              "width": 2048,
+              "height": 1320,
+              "theme": "light",
+              "innerWidth": 2048,
+              "innerHeight": 1320,
+              "scrollWidth": 2048,
+              "scrollHeight": 1336,
+              "overflowX": false,
+              "overflowY": true,
+              "verticalScrollAccepted": true,
+              "overflowDisposition": "readable-vertical-scroll",
+              "readerLayout": "adaptive",
+              "readerOverflow": "authored",
+              "readerFit": "intrinsic-height",
+              "diagramType": "architecture",
+              "qualityProfile": "showcase",
+              "primaryLabelCollisions": [],
+              "primaryLabelCheckStatus": "checked",
+              "ok": true,
+              "readerWidth": 967,
+              "diagramWidth": 917,
+              "pageComposition": {
+                "bodyPaddingPx": 64,
+                "headerPx": 94,
+                "diagramChromePx": 94,
+                "svgPx": 1084,
+                "cardsPx": 0,
+                "viewBoxHeight": 1300
+              },
+              "viewBoxWidth": 1100,
+              "minimumProjectedNodeTextPx": 7.502727272727273,
+              "minimumProjectedNonEdgeTextPx": 7.502727272727273,
+              "minimumProjectedEdgeTextPx": 8.336363636363636,
+              "minimumProjectedNodeText": "PromptGuard Python application",
+              "minimumProjectedNodeTextDetail": "boundary",
+              "minimumProjectedNodeTextOwner": {
+                "kind": "boundary",
+                "id": null
+              },
+              "minimumRequiredNodeTextPx": 6,
+              "readabilityOk": true,
+              "hasLegend": true,
+              "hasNavigationDock": true,
+              "legendDockIntersectionArea": 0,
+              "dockStageIntersectionArea": 0,
+              "dockStageGap": 10,
+              "requiredDockStageGap": 10,
+              "viewerChromeStageOk": true,
+              "viewerChromeReserve": 44,
+              "viewerChromeActive": true,
+              "viewerChromeOk": true,
+              "resolvedTheme": "light"
+            }
+          ]
+        },
+        "themeStates": {
+          "status": "pass",
+          "viewports": [
+            {
+              "width": 1440,
+              "height": 900,
+              "requestedTheme": "light",
+              "resolvedTheme": "light",
+              "ok": true
+            },
+            {
+              "width": 1600,
+              "height": 1000,
+              "requestedTheme": "light",
+              "resolvedTheme": "light",
+              "ok": true
+            },
+            {
+              "width": 1920,
+              "height": 1080,
+              "requestedTheme": "light",
+              "resolvedTheme": "light",
+              "ok": true
+            },
+            {
+              "width": 2048,
+              "height": 1320,
+              "requestedTheme": "light",
+              "resolvedTheme": "light",
+              "ok": true
+            },
+            {
+              "width": 1440,
+              "height": 900,
+              "requestedTheme": "dark",
+              "resolvedTheme": "dark",
+              "ok": true
+            },
+            {
+              "width": 2048,
+              "height": 1320,
+              "requestedTheme": "dark",
+              "resolvedTheme": "dark",
+              "ok": true
+            }
+          ]
+        },
+        "readability": {
+          "status": "pass",
+          "minimumProjectedNodeTextPx": 6,
+          "viewports": [
+            {
+              "width": 1440,
+              "height": 900,
+              "theme": "light",
+              "innerWidth": 1440,
+              "innerHeight": 900,
+              "scrollWidth": 1440,
+              "scrollHeight": 1252,
+              "overflowX": false,
+              "overflowY": true,
+              "verticalScrollAccepted": true,
+              "overflowDisposition": "readable-vertical-scroll",
+              "readerLayout": "adaptive",
+              "readerOverflow": "authored",
+              "readerFit": "intrinsic-height",
+              "diagramType": "architecture",
+              "qualityProfile": "showcase",
+              "primaryLabelCollisions": [],
+              "primaryLabelCheckStatus": "checked",
+              "ok": true,
+              "readerWidth": 960,
+              "diagramWidth": 917,
+              "pageComposition": {
+                "bodyPaddingPx": 12,
+                "headerPx": 78,
+                "diagramChromePx": 78,
+                "svgPx": 1084,
+                "cardsPx": 0,
+                "viewBoxHeight": 1300
+              },
+              "viewBoxWidth": 1100,
+              "minimumProjectedNodeTextPx": 7.502727272727273,
+              "minimumProjectedNonEdgeTextPx": 7.502727272727273,
+              "minimumProjectedEdgeTextPx": 8.336363636363636,
+              "minimumProjectedNodeText": "PromptGuard Python application",
+              "minimumProjectedNodeTextDetail": "boundary",
+              "minimumProjectedNodeTextOwner": {
+                "kind": "boundary",
+                "id": null
+              },
+              "minimumRequiredNodeTextPx": 6,
+              "readabilityOk": true,
+              "hasLegend": true,
+              "hasNavigationDock": true,
+              "legendDockIntersectionArea": 0,
+              "dockStageIntersectionArea": 0,
+              "dockStageGap": 10,
+              "requiredDockStageGap": 10,
+              "viewerChromeStageOk": true,
+              "viewerChromeReserve": 54,
+              "viewerChromeActive": true,
+              "viewerChromeOk": true,
+              "resolvedTheme": "light"
+            },
+            {
+              "width": 1600,
+              "height": 1000,
+              "theme": "light",
+              "innerWidth": 1600,
+              "innerHeight": 1000,
+              "scrollWidth": 1600,
+              "scrollHeight": 1318,
+              "overflowX": false,
+              "overflowY": true,
+              "verticalScrollAccepted": true,
+              "overflowDisposition": "readable-vertical-scroll",
+              "readerLayout": "adaptive",
+              "readerOverflow": "authored",
+              "readerFit": "intrinsic-height",
+              "diagramType": "architecture",
+              "qualityProfile": "showcase",
+              "primaryLabelCollisions": [],
+              "primaryLabelCheckStatus": "checked",
+              "ok": true,
+              "readerWidth": 960,
+              "diagramWidth": 917,
+              "pageComposition": {
+                "bodyPaddingPx": 64,
+                "headerPx": 86,
+                "diagramChromePx": 84,
+                "svgPx": 1084,
+                "cardsPx": 0,
+                "viewBoxHeight": 1300
+              },
+              "viewBoxWidth": 1100,
+              "minimumProjectedNodeTextPx": 7.502727272727273,
+              "minimumProjectedNonEdgeTextPx": 7.502727272727273,
+              "minimumProjectedEdgeTextPx": 8.336363636363636,
+              "minimumProjectedNodeText": "PromptGuard Python application",
+              "minimumProjectedNodeTextDetail": "boundary",
+              "minimumProjectedNodeTextOwner": {
+                "kind": "boundary",
+                "id": null
+              },
+              "minimumRequiredNodeTextPx": 6,
+              "readabilityOk": true,
+              "hasLegend": true,
+              "hasNavigationDock": true,
+              "legendDockIntersectionArea": 0,
+              "dockStageIntersectionArea": 0,
+              "dockStageGap": 10,
+              "requiredDockStageGap": 10,
+              "viewerChromeStageOk": true,
+              "viewerChromeReserve": 54,
+              "viewerChromeActive": true,
+              "viewerChromeOk": true,
+              "resolvedTheme": "light"
+            },
+            {
+              "width": 1920,
+              "height": 1080,
+              "theme": "light",
+              "innerWidth": 1920,
+              "innerHeight": 1080,
+              "scrollWidth": 1920,
+              "scrollHeight": 1318,
+              "overflowX": false,
+              "overflowY": true,
+              "verticalScrollAccepted": true,
+              "overflowDisposition": "readable-vertical-scroll",
+              "readerLayout": "adaptive",
+              "readerOverflow": "authored",
+              "readerFit": "intrinsic-height",
+              "diagramType": "architecture",
+              "qualityProfile": "showcase",
+              "primaryLabelCollisions": [],
+              "primaryLabelCheckStatus": "checked",
+              "ok": true,
+              "readerWidth": 960,
+              "diagramWidth": 917,
+              "pageComposition": {
+                "bodyPaddingPx": 64,
+                "headerPx": 86,
+                "diagramChromePx": 84,
+                "svgPx": 1084,
+                "cardsPx": 0,
+                "viewBoxHeight": 1300
+              },
+              "viewBoxWidth": 1100,
+              "minimumProjectedNodeTextPx": 7.502727272727273,
+              "minimumProjectedNonEdgeTextPx": 7.502727272727273,
+              "minimumProjectedEdgeTextPx": 8.336363636363636,
+              "minimumProjectedNodeText": "PromptGuard Python application",
+              "minimumProjectedNodeTextDetail": "boundary",
+              "minimumProjectedNodeTextOwner": {
+                "kind": "boundary",
+                "id": null
+              },
+              "minimumRequiredNodeTextPx": 6,
+              "readabilityOk": true,
+              "hasLegend": true,
+              "hasNavigationDock": true,
+              "legendDockIntersectionArea": 0,
+              "dockStageIntersectionArea": 0,
+              "dockStageGap": 10,
+              "requiredDockStageGap": 10,
+              "viewerChromeStageOk": true,
+              "viewerChromeReserve": 54,
+              "viewerChromeActive": true,
+              "viewerChromeOk": true,
+              "resolvedTheme": "light"
+            },
+            {
+              "width": 2048,
+              "height": 1320,
+              "theme": "light",
+              "innerWidth": 2048,
+              "innerHeight": 1320,
+              "scrollWidth": 2048,
+              "scrollHeight": 1336,
+              "overflowX": false,
+              "overflowY": true,
+              "verticalScrollAccepted": true,
+              "overflowDisposition": "readable-vertical-scroll",
+              "readerLayout": "adaptive",
+              "readerOverflow": "authored",
+              "readerFit": "intrinsic-height",
+              "diagramType": "architecture",
+              "qualityProfile": "showcase",
+              "primaryLabelCollisions": [],
+              "primaryLabelCheckStatus": "checked",
+              "ok": true,
+              "readerWidth": 967,
+              "diagramWidth": 917,
+              "pageComposition": {
+                "bodyPaddingPx": 64,
+                "headerPx": 94,
+                "diagramChromePx": 94,
+                "svgPx": 1084,
+                "cardsPx": 0,
+                "viewBoxHeight": 1300
+              },
+              "viewBoxWidth": 1100,
+              "minimumProjectedNodeTextPx": 7.502727272727273,
+              "minimumProjectedNonEdgeTextPx": 7.502727272727273,
+              "minimumProjectedEdgeTextPx": 8.336363636363636,
+              "minimumProjectedNodeText": "PromptGuard Python application",
+              "minimumProjectedNodeTextDetail": "boundary",
+              "minimumProjectedNodeTextOwner": {
+                "kind": "boundary",
+                "id": null
+              },
+              "minimumRequiredNodeTextPx": 6,
+              "readabilityOk": true,
+              "hasLegend": true,
+              "hasNavigationDock": true,
+              "legendDockIntersectionArea": 0,
+              "dockStageIntersectionArea": 0,
+              "dockStageGap": 10,
+              "requiredDockStageGap": 10,
+              "viewerChromeStageOk": true,
+              "viewerChromeReserve": 44,
+              "viewerChromeActive": true,
+              "viewerChromeOk": true,
+              "resolvedTheme": "light"
+            }
+          ]
+        },
+        "viewerChrome": {
+          "status": "pass",
+          "viewports": [
+            {
+              "width": 1440,
+              "height": 900,
+              "theme": "light",
+              "innerWidth": 1440,
+              "innerHeight": 900,
+              "scrollWidth": 1440,
+              "scrollHeight": 1252,
+              "overflowX": false,
+              "overflowY": true,
+              "verticalScrollAccepted": true,
+              "overflowDisposition": "readable-vertical-scroll",
+              "readerLayout": "adaptive",
+              "readerOverflow": "authored",
+              "readerFit": "intrinsic-height",
+              "diagramType": "architecture",
+              "qualityProfile": "showcase",
+              "primaryLabelCollisions": [],
+              "primaryLabelCheckStatus": "checked",
+              "ok": true,
+              "readerWidth": 960,
+              "diagramWidth": 917,
+              "pageComposition": {
+                "bodyPaddingPx": 12,
+                "headerPx": 78,
+                "diagramChromePx": 78,
+                "svgPx": 1084,
+                "cardsPx": 0,
+                "viewBoxHeight": 1300
+              },
+              "viewBoxWidth": 1100,
+              "minimumProjectedNodeTextPx": 7.502727272727273,
+              "minimumProjectedNonEdgeTextPx": 7.502727272727273,
+              "minimumProjectedEdgeTextPx": 8.336363636363636,
+              "minimumProjectedNodeText": "PromptGuard Python application",
+              "minimumProjectedNodeTextDetail": "boundary",
+              "minimumProjectedNodeTextOwner": {
+                "kind": "boundary",
+                "id": null
+              },
+              "minimumRequiredNodeTextPx": 6,
+              "readabilityOk": true,
+              "hasLegend": true,
+              "hasNavigationDock": true,
+              "legendDockIntersectionArea": 0,
+              "dockStageIntersectionArea": 0,
+              "dockStageGap": 10,
+              "requiredDockStageGap": 10,
+              "viewerChromeStageOk": true,
+              "viewerChromeReserve": 54,
+              "viewerChromeActive": true,
+              "viewerChromeOk": true,
+              "resolvedTheme": "light"
+            },
+            {
+              "width": 1600,
+              "height": 1000,
+              "theme": "light",
+              "innerWidth": 1600,
+              "innerHeight": 1000,
+              "scrollWidth": 1600,
+              "scrollHeight": 1318,
+              "overflowX": false,
+              "overflowY": true,
+              "verticalScrollAccepted": true,
+              "overflowDisposition": "readable-vertical-scroll",
+              "readerLayout": "adaptive",
+              "readerOverflow": "authored",
+              "readerFit": "intrinsic-height",
+              "diagramType": "architecture",
+              "qualityProfile": "showcase",
+              "primaryLabelCollisions": [],
+              "primaryLabelCheckStatus": "checked",
+              "ok": true,
+              "readerWidth": 960,
+              "diagramWidth": 917,
+              "pageComposition": {
+                "bodyPaddingPx": 64,
+                "headerPx": 86,
+                "diagramChromePx": 84,
+                "svgPx": 1084,
+                "cardsPx": 0,
+                "viewBoxHeight": 1300
+              },
+              "viewBoxWidth": 1100,
+              "minimumProjectedNodeTextPx": 7.502727272727273,
+              "minimumProjectedNonEdgeTextPx": 7.502727272727273,
+              "minimumProjectedEdgeTextPx": 8.336363636363636,
+              "minimumProjectedNodeText": "PromptGuard Python application",
+              "minimumProjectedNodeTextDetail": "boundary",
+              "minimumProjectedNodeTextOwner": {
+                "kind": "boundary",
+                "id": null
+              },
+              "minimumRequiredNodeTextPx": 6,
+              "readabilityOk": true,
+              "hasLegend": true,
+              "hasNavigationDock": true,
+              "legendDockIntersectionArea": 0,
+              "dockStageIntersectionArea": 0,
+              "dockStageGap": 10,
+              "requiredDockStageGap": 10,
+              "viewerChromeStageOk": true,
+              "viewerChromeReserve": 54,
+              "viewerChromeActive": true,
+              "viewerChromeOk": true,
+              "resolvedTheme": "light"
+            },
+            {
+              "width": 1920,
+              "height": 1080,
+              "theme": "light",
+              "innerWidth": 1920,
+              "innerHeight": 1080,
+              "scrollWidth": 1920,
+              "scrollHeight": 1318,
+              "overflowX": false,
+              "overflowY": true,
+              "verticalScrollAccepted": true,
+              "overflowDisposition": "readable-vertical-scroll",
+              "readerLayout": "adaptive",
+              "readerOverflow": "authored",
+              "readerFit": "intrinsic-height",
+              "diagramType": "architecture",
+              "qualityProfile": "showcase",
+              "primaryLabelCollisions": [],
+              "primaryLabelCheckStatus": "checked",
+              "ok": true,
+              "readerWidth": 960,
+              "diagramWidth": 917,
+              "pageComposition": {
+                "bodyPaddingPx": 64,
+                "headerPx": 86,
+                "diagramChromePx": 84,
+                "svgPx": 1084,
+                "cardsPx": 0,
+                "viewBoxHeight": 1300
+              },
+              "viewBoxWidth": 1100,
+              "minimumProjectedNodeTextPx": 7.502727272727273,
+              "minimumProjectedNonEdgeTextPx": 7.502727272727273,
+              "minimumProjectedEdgeTextPx": 8.336363636363636,
+              "minimumProjectedNodeText": "PromptGuard Python application",
+              "minimumProjectedNodeTextDetail": "boundary",
+              "minimumProjectedNodeTextOwner": {
+                "kind": "boundary",
+                "id": null
+              },
+              "minimumRequiredNodeTextPx": 6,
+              "readabilityOk": true,
+              "hasLegend": true,
+              "hasNavigationDock": true,
+              "legendDockIntersectionArea": 0,
+              "dockStageIntersectionArea": 0,
+              "dockStageGap": 10,
+              "requiredDockStageGap": 10,
+              "viewerChromeStageOk": true,
+              "viewerChromeReserve": 54,
+              "viewerChromeActive": true,
+              "viewerChromeOk": true,
+              "resolvedTheme": "light"
+            },
+            {
+              "width": 2048,
+              "height": 1320,
+              "theme": "light",
+              "innerWidth": 2048,
+              "innerHeight": 1320,
+              "scrollWidth": 2048,
+              "scrollHeight": 1336,
+              "overflowX": false,
+              "overflowY": true,
+              "verticalScrollAccepted": true,
+              "overflowDisposition": "readable-vertical-scroll",
+              "readerLayout": "adaptive",
+              "readerOverflow": "authored",
+              "readerFit": "intrinsic-height",
+              "diagramType": "architecture",
+              "qualityProfile": "showcase",
+              "primaryLabelCollisions": [],
+              "primaryLabelCheckStatus": "checked",
+              "ok": true,
+              "readerWidth": 967,
+              "diagramWidth": 917,
+              "pageComposition": {
+                "bodyPaddingPx": 64,
+                "headerPx": 94,
+                "diagramChromePx": 94,
+                "svgPx": 1084,
+                "cardsPx": 0,
+                "viewBoxHeight": 1300
+              },
+              "viewBoxWidth": 1100,
+              "minimumProjectedNodeTextPx": 7.502727272727273,
+              "minimumProjectedNonEdgeTextPx": 7.502727272727273,
+              "minimumProjectedEdgeTextPx": 8.336363636363636,
+              "minimumProjectedNodeText": "PromptGuard Python application",
+              "minimumProjectedNodeTextDetail": "boundary",
+              "minimumProjectedNodeTextOwner": {
+                "kind": "boundary",
+                "id": null
+              },
+              "minimumRequiredNodeTextPx": 6,
+              "readabilityOk": true,
+              "hasLegend": true,
+              "hasNavigationDock": true,
+              "legendDockIntersectionArea": 0,
+              "dockStageIntersectionArea": 0,
+              "dockStageGap": 10,
+              "requiredDockStageGap": 10,
+              "viewerChromeStageOk": true,
+              "viewerChromeReserve": 44,
+              "viewerChromeActive": true,
+              "viewerChromeOk": true,
+              "resolvedTheme": "light"
+            }
+          ]
+        },
+        "captures": {
+          "status": "not-requested",
+          "screenshots": [],
+          "contactSheet": null
+        },
+        "sidecars": {
+          "receipt": "promptguard-dependencies.browser-check.json",
+          "files": []
+        }
+      }
+    }
+  },
+  "browserCheck": {
+    "requested": true,
+    "ran": true
+  },
+  "diagnostics": [],
+  "evidence": {
+    "receipt": "C:\\Users\\maxbi\\OneDrive\\Desktop\\python\\extra\\Final\\.archify\\architecture-dependencies-20261215-135604\\promptguard-dependencies.finalize.json",
+    "summaryReceipt": "C:\\Users\\maxbi\\OneDrive\\Desktop\\python\\extra\\Final\\.archify\\architecture-dependencies-20261215-135604\\promptguard-dependencies.finalize-summary.json",
+    "browserCheckReceipt": "C:\\Users\\maxbi\\OneDrive\\Desktop\\python\\extra\\Final\\.archify\\architecture-dependencies-20261215-135604\\promptguard-dependencies.browser-check.json"
+  },
+  "visualReview": "not-requested",
+  "repositoryReferences": {
+    "status": "verified",
+    "revision": "37906128760f3beeb5423e6b58cf084a9e6defa2",
+    "count": 32
+  },
+  "codeAnalysisOffer": {
+    "action": "offer-code-analysis",
+    "reason": "Archify’s built-in Architecture Diagnosis adds component findings, a radial star map, and a rotatable 3D view of repository dependencies.",
+    "instruction": "Use the referenced pitch once per repository and wait for consent before starting.",
+    "dependencies": "installed",
+    "diagramButton": true,
+    "quality": "showcase",
+    "start": {
+      "argv": [
+        "C:\\Program Files\\nodejs\\node.exe",
+        "C:\\Users\\maxbi\\.agents\\skills\\archify\\bin\\archify.mjs",
+        "start",
+        "C:\\Users\\maxbi\\OneDrive\\Desktop\\python\\extra\\Final",
+        "--ir",
+        "C:\\Users\\maxbi\\OneDrive\\Desktop\\python\\extra\\Final\\.archify\\architecture-dependencies-20261215-135604\\candidate.json",
+        "--quality",
+        "showcase"
+      ]
+    },
+    "reference": "references/delivery-contract.md#architecture-diagnosis-offer"
+  },
+  "finishedAt": "2026-12-15T20:00:09.495Z",
+  "durationMs": 132218,
+  "update": {
+    "status": "current",
+    "installedVersion": "3.3.5",
+    "availableVersion": "3.3.5",
+    "releaseNotes": null,
+    "checkedAt": "2026-12-15T19:52:41.982Z",
+    "source": "cache",
+    "noticeRequired": false,
+    "noticeText": null
+  }
+}

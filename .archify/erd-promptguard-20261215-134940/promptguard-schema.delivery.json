@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "receiptId": "f6e2ef41-cd4d-4c73-9fe8-bade10e8ab81",
+  "status": "current",
+  "command": "deliver",
+  "type": "erd",
+  "input": "C:\\Users\\maxbi\\OneDrive\\Desktop\\python\\extra\\Final\\.archify\\erd-promptguard-20261215-134940\\candidate.json",
+  "output": "C:\\Users\\maxbi\\OneDrive\\Desktop\\python\\extra\\Final\\.archify\\erd-promptguard-20261215-134940\\promptguard-schema.html",
+  "specification": {
+    "sha256": "7b8aa2d3702c200c88dbb35d1f06317a221aefee44918dc392d6613db3d6229a",
+    "bytes": 6726
+  },
+  "artifact": {
+    "sha256": "042d2bbed7886f1fc7a852c3c52567dc66a4315221de6a618f1309473c3a310a",
+    "bytes": 960318
+  }
+}
